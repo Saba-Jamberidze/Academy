@@ -1,16 +1,22 @@
-﻿namespace University_project.Models;
+﻿using University_project.Contracts;
 
-/// <summary>კურსი (ჯგუფი) თარიღებითა და ლექტორით.</summary>
-internal class Course
+namespace University_project.Models;
+
+/// <summary>კურსი (ჯგუფი) თარიღებითა და ლექტორით. შეიცავს გაკვეთილებსა და დავალებებს.</summary>
+internal class Course : IEntity
 {
-    //Id|Name|Description|DurationMonths|StartDate|TeacherId
-
     public Guid Id { get; init; } = Guid.NewGuid();
     public string Name { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public int DurationMonths { get; set; }
     public DateOnly StartDate { get; set; }
     public Guid TeacherId { get; set; }
+
+    /// <summary>კვირეული გაკვეთილების განრიგი.</summary>
+    public List<LessonSlot> Lessons { get; set; } = new();
+
+    /// <summary>ლექტორის მიერ გაცემული დავალებები.</summary>
+    public List<Assignment> Assignments { get; set; } = new();
 
     /// <summary>კურსის დასრულების თარიღი (დაითვლება დაწყებისა და ხანგრძლივობიდან).</summary>
     public DateOnly EndDate => StartDate.AddMonths(DurationMonths);

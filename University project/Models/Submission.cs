@@ -1,18 +1,22 @@
 ﻿namespace University_project.Models;
 
+/// <summary>მოსწავლის მიერ გაგზავნილი პასუხი დავალებაზე.</summary>
 internal class Submission
 {
-    //Id, AssignmentId, StudentId, SubmittedAt, IsGraded
-
     public Guid Id { get; set; } = Guid.NewGuid();
-    public Guid AssignmentId { get; set; }
     public Guid StudentId { get; set; }
+    public string AnswerText { get; set; }
     public DateTime SubmittedAt { get; set; } = DateTime.Now;
     public bool IsGraded { get; set; } = false;
 
-    public Submission(Guid assignmentId, Guid studentId)
+    public Submission(Guid studentId, string answerText)
     {
-        AssignmentId = assignmentId;
+        if (string.IsNullOrWhiteSpace(answerText))
+        {
+            throw new ArgumentException("Answer cannot be empty.");
+        }
+
         StudentId = studentId;
+        AnswerText = answerText.Trim();
     }
 }

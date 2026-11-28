@@ -1,21 +1,19 @@
-﻿using University_project.Services;
+﻿using University_project.Contracts;
+using University_project.Models;
+using University_project.Repositories;
+using University_project.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.InputEncoding = System.Text.Encoding.UTF8;
 
-var users = new UserService();
-var session = new SessionService(users);
+IRepository<Student> students = new Repository<Student>(new JsonFileService<Student>("students.json"));
+Console.WriteLine($"მოსწავლეები ფაილში: {students.GetAll().Count}");
 
-try
-{
-    Console.WriteLine("username");
-    string? sc = Console.ReadLine();
-    Console.WriteLine("password");
-    string? sc2 = Console.ReadLine();
+var ana = new Student("Ana", "Beridze", new DateOnly(2005, 3, 14), "ana", "hash", "ana@mail.com");
+Guid courseId = Guid.NewGuid();
+ana.CourseIds.Add(courseId);
+ana.Scores.Add(new ScoreEntry(courseId, ScoreType.Lesson, "გაკვეთილი 1", 10));
+ana.Scores.Add(new ScoreEntry(courseId, ScoreType.Assignment, "დავალება 1", 12));
+students.Add(ana);
 
-    session.Login(sc, sc2);
-}
-catch (Exception ex)
-{
-    Console.WriteLine($"შეცდომა: {ex.Message}");
-}
+Console.WriteLine($"ჯამური შეფასება: {ana.GetFinalLetter(courseId)}");   // A  ((10 + 12*2) / 3 = 11.33 -> 11)

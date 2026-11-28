@@ -1,7 +1,9 @@
-﻿namespace University_project.Models;
+﻿using University_project.Contracts;
+
+namespace University_project.Models;
 
 /// <summary>საბაზო მომხმარებელი (მოსწავლისა და ლექტორის საერთო მონაცემები).</summary>
-internal class User
+internal class User : IEntity
 {
     public Guid Id { get; init; } = Guid.NewGuid();
 

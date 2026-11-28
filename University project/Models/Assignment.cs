@@ -1,10 +1,9 @@
 ﻿namespace University_project.Models;
 
-/// <summary>დავალება, რომელსაც ლექტორი აძლევს კურსის მოსწავლეებს.</summary>
+/// <summary>დავალება, რომელსაც ლექტორი აძლევს კურსის მოსწავლეებს. შეიცავს გაგზავნილ პასუხებს.</summary>
 internal class Assignment
 {
-    public Guid Id { get; init; } = Guid.NewGuid();
-    public Guid CourseId { get; set; }
+    public Guid Id { get; set; } = Guid.NewGuid();
     public string Title
     {
         get;
@@ -20,9 +19,11 @@ internal class Assignment
     public string Description { get; set; }
     public DateOnly DueDate { get; set; }
 
-    public Assignment(Guid courseId, string title, string description, DateOnly dueDate)
+    /// <summary>მოსწავლეების გაგზავნილი პასუხები.</summary>
+    public List<Submission> Submissions { get; set; } = new();
+
+    public Assignment(string title, string description, DateOnly dueDate)
     {
-        CourseId = courseId;
         Title = title;
         Description = description;
         DueDate = dueDate;
