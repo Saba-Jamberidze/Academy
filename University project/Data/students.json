@@ -1,0 +1,33 @@
+[
+  {
+    "Role": "student",
+    "Status": "Active",
+    "CourseIds": [
+      "0e62fabe-b5e1-4c57-84fa-82e7d76c64eb"
+    ],
+    "Scores": [
+      {
+        "CourseId": "0e62fabe-b5e1-4c57-84fa-82e7d76c64eb",
+        "Type": "Lesson",
+        "Title": "გაკვეთილი 1",
+        "Points": 9,
+        "Date": "2026-11-28"
+      },
+      {
+        "CourseId": "0e62fabe-b5e1-4c57-84fa-82e7d76c64eb",
+        "Type": "Assignment",
+        "Title": "Calculator",
+        "Points": 11,
+        "Date": "2026-11-28"
+      }
+    ],
+    "Id": "707ccd8a-f7be-4040-9b37-23d2af513fcc",
+    "Name": "Ana",
+    "LastName": "Beridze",
+    "BirthDate": "2005-03-14",
+    "Age": 21,
+    "Username": "ana",
+    "PasswordHash": "03AC674216F3E15C761EE1A5E255F067953623C8B388B4459E13F978D7C846F4",
+    "Email": "ana@mail.com"
+  }
+]

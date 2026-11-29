@@ -2,18 +2,25 @@
 using University_project.Models;
 using University_project.Repositories;
 using University_project.Services;
+using University_project.UI;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 Console.InputEncoding = System.Text.Encoding.UTF8;
 
-IRepository<Student> students = new Repository<Student>(new JsonFileService<Student>("students.json"));
-Console.WriteLine($"მოსწავლეები ფაილში: {students.GetAll().Count}");
+// ობიექტების აწყობა: ფაილები -> რეპოზიტორიები -> სერვისები -> მენიუ
+IRepository<Student> studentRepo = new Repository<Student>(new JsonFileService<Student>("students.json"));
+IRepository<Teacher> teacherRepo = new Repository<Teacher>(new JsonFileService<Teacher>("teachers.json"));
+IRepository<Course> courseRepo = new Repository<Course>(new JsonFileService<Course>("courses.json"));
 
-var ana = new Student("Ana", "Beridze", new DateOnly(2005, 3, 14), "ana", "hash", "ana@mail.com");
-Guid courseId = Guid.NewGuid();
-ana.CourseIds.Add(courseId);
-ana.Scores.Add(new ScoreEntry(courseId, ScoreType.Lesson, "გაკვეთილი 1", 10));
-ana.Scores.Add(new ScoreEntry(courseId, ScoreType.Assignment, "დავალება 1", 12));
-students.Add(ana);
+var userService = new UserService(studentRepo, teacherRepo);
+var courseService = new CourseService(courseRepo, userService);
+var session = new SessionService(userService);
 
-Console.WriteLine($"ჯამური შეფასება: {ana.GetFinalLetter(courseId)}");   // A  ((10 + 12*2) / 3 = 11.33 -> 11)
+try
+{
+    new MainMenu(userService, courseService, session, teacherRepo, courseRepo).Run();
+}
+catch (Exception ex)
+{
+    Console.WriteLine($"მოულოდნელი შეცდომა: {ex.Message}");
+}

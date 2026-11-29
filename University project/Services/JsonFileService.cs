@@ -40,13 +40,18 @@ internal class JsonFileService<T> : IFileService<T>
         File.WriteAllText(filePath, json);
     }
 
-    /// <summary>კითხულობს სიას ფაილიდან. თუ ფაილი არ არსებობს, ქმნის ცარიელს.</summary>
+    /// <summary>
+    /// კითხულობს სიას ფაილიდან. თუ ფაილი არ არსებობს ან ცარიელია, ქმნის/აბრუნებს ცარიელ სიას.
+    /// </summary>
     public List<T> GetListFromFile()
     {
         if (File.Exists(filePath))
         {
             string json = File.ReadAllText(filePath);
-            return JsonSerializer.Deserialize<List<T>>(json, options) ?? new List<T>();
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                return JsonSerializer.Deserialize<List<T>>(json, options) ?? new List<T>();
+            }
         }
 
         SaveChanges(new List<T>());
