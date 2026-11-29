@@ -90,7 +90,7 @@ internal class TeacherService
     /// აფასებს გაგზავნილ დავალებას (ასოთი, მაგ. "A-"): ქულა ემატება მოსწავლეს, პასუხი ხდება შეფასებული.
     /// false, თუ ვერ მოიძებნა, უკვე შეფასებულია ან ასო არასწორია.
     /// </summary>
-    public bool GradeSubmission(Guid courseId, Guid assignmentId, Guid submissionId, string letter)
+    public bool GradeSubmission(Guid courseId, Guid assignmentId, Guid submissionId, string letter, string? comment = null)
     {
         Course? course = GetMyCourseById(courseId);
         Assignment? assignment = course?.Assignments.FirstOrDefault(a => a.Id == assignmentId);
@@ -109,6 +109,7 @@ internal class TeacherService
 
         student.Scores.Add(new ScoreEntry(course.Id, ScoreType.Assignment, assignment.Title, points));
         submission.IsGraded = true;
+        submission.TeacherComment = comment;
 
         userService.SaveStudents();
         courseService.SaveChanges();

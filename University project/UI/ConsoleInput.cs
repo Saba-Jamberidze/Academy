@@ -2,31 +2,55 @@
 
 namespace University_project.UI;
 
-/// <summary>კონსოლიდან უსაფრთხო შეყვანის დამხმარე მეთოდები (ვალიდაციით).</summary>
+/// <summary>გამონაკლისი, რომელიც ნიშნავს "მომხმარებელმა Enter დააჭირა, ვბრუნდებით უკან".</summary>
+internal class BackException : Exception
+{
+}
+
+/// <summary>კონსოლიდან უსაფრთხო შეყვანის დამხმარე მეთოდები. ცარიელი შეყვანა (Enter) ყველგან ნიშნავს "უკან".</summary>
 internal static class ConsoleInput
 {
-    /// <summary>კითხულობს არაცარიელ ტექსტს.</summary>
-    public static string ReadText(string prompt)
+    /// <summary>კითხულობს ხაზს; ცარიელზე აგდებს BackException-ს.</summary>
+    private static string ReadLineOrBack()
     {
-        while (true)
+        string? input = Console.ReadLine()?.Trim();
+        if (string.IsNullOrEmpty(input))
         {
-            Console.Write($"{prompt}: ");
-            string? input = Console.ReadLine()?.Trim();
-            if (!string.IsNullOrEmpty(input))
-            {
-                return input;
-            }
-            Console.WriteLine("ველი ცარიელი ვერ იქნება.");
+            throw new BackException();
         }
+        return input;
     }
 
-    /// <summary>კითხულობს მთელ რიცხვს მითითებულ დიაპაზონში.</summary>
+    /// <summary>ელოდება Enter-ს, რომ მომხმარებელმა წაიკითხოს შედეგი.</summary>
+    public static void Pause()
+    {
+        Console.WriteLine("\nEnter - გასაგრძელებლად...");
+        Console.ReadLine();
+    }
+
+    /// <summary>კითხულობს ტექსტს (Enter = უკან).</summary>
+    public static string ReadText(string prompt)
+    {
+        Console.Write($"{prompt} (Enter - უკან): ");
+        return ReadLineOrBack();
+    }
+
+    /// <summary>კითხულობს არასავალდებულო ტექსტს (Enter = გამოტოვება, აბრუნებს null-ს).</summary>
+    public static string? ReadOptional(string prompt)
+    {
+        Console.Write($"{prompt} (Enter - გამოტოვება): ");
+        string? input = Console.ReadLine()?.Trim();
+        return string.IsNullOrEmpty(input) ? null : input;
+    }
+
+    /// <summary>კითხულობს მთელ რიცხვს დიაპაზონში (Enter = უკან).</summary>
     public static int ReadInt(string prompt, int min, int max)
     {
         while (true)
         {
-            Console.Write($"{prompt} ({min}-{max}): ");
-            if (int.TryParse(Console.ReadLine(), out int value) && value >= min && value <= max)
+            Console.Write($"{prompt} ({min}-{max}, Enter - უკან): ");
+            string input = ReadLineOrBack();
+            if (int.TryParse(input, out int value) && value >= min && value <= max)
             {
                 return value;
             }
@@ -34,13 +58,13 @@ internal static class ConsoleInput
         }
     }
 
-    /// <summary>კითხულობს თარიღს ფორმატით წწწწ-თთ-დდ.</summary>
+    /// <summary>კითხულობს თარიღს ფორმატით წწწწ-თთ-დდ (Enter = უკან).</summary>
     public static DateOnly ReadDate(string prompt)
     {
         while (true)
         {
-            Console.Write($"{prompt} (წწწწ-თთ-დდ, მაგ. 2026-12-01): ");
-            if (DateOnly.TryParseExact(Console.ReadLine()?.Trim(), "yyyy-MM-dd", out DateOnly date))
+            Console.Write($"{prompt} (წწწწ-თთ-დდ, Enter - უკან): ");
+            if (DateOnly.TryParseExact(ReadLineOrBack(), "yyyy-MM-dd", out DateOnly date))
             {
                 return date;
             }
@@ -48,13 +72,13 @@ internal static class ConsoleInput
         }
     }
 
-    /// <summary>კითხულობს დროს ფორმატით სს:წწ.</summary>
+    /// <summary>კითხულობს დროს ფორმატით სს:წწ (Enter = უკან).</summary>
     public static TimeOnly ReadTime(string prompt)
     {
         while (true)
         {
-            Console.Write($"{prompt} (სს:წწ, მაგ. 18:30): ");
-            if (TimeOnly.TryParseExact(Console.ReadLine()?.Trim(), "HH:mm", out TimeOnly time))
+            Console.Write($"{prompt} (სს:წწ, Enter - უკან): ");
+            if (TimeOnly.TryParseExact(ReadLineOrBack(), "HH:mm", out TimeOnly time))
             {
                 return time;
             }
@@ -74,44 +98,83 @@ internal static class ConsoleInput
         return (DayOfWeek)(choice % 7);
     }
 
-    /// <summary>კითხულობს ასო-შეფასებას (A+, B, F...) და ამოწმებს სკალის მიხედვით.</summary>
+    /// <summary>კითხულობს ასო-შეფასებას (A+, B, F...) სკალის მიხედვით (Enter = უკან).</summary>
     public static string ReadLetterGrade(string prompt)
     {
         while (true)
         {
-            Console.Write($"{prompt} (F, D-, D, D+, C-, C, C+, B-, B, B+, A-, A, A+): ");
-            string? input = Console.ReadLine();
+            Console.Write($"{prompt} (F, D-, D, D+, C-, C, C+, B-, B, B+, A-, A, A+; Enter - უკან): ");
+            string input = ReadLineOrBack();
             if (GradeScale.TryParse(input, out _))
             {
-                return input!.Trim();
+                return input;
             }
             Console.WriteLine("არასწორი შეფასებაა.");
         }
     }
 
-    /// <summary>აჩვენებს დანომრილ მენიუს და აბრუნებს არჩევანს (0 = გამოსვლა).</summary>
+    /// <summary>
+    /// კითხულობს მნიშვნელობას და მაშინვე ამოწმებს მოდელის წესებით.
+    /// არასწორზე აჩვენებს მიზეზს და იმავე ველს ისევ კითხულობს (წინა ველები არ იკარგება).
+    /// </summary>
+    public static T ReadValid<T>(Func<T> read, Action<T> validate)
+    {
+        while (true)
+        {
+            T value = read();
+            try
+            {
+                validate(value);
+                return value;
+            }
+            catch (ArgumentException ex)
+            {
+                Console.WriteLine($"არასწორია: {ex.Message}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// ასუფთავებს ეკრანს, აჩვენებს დანომრილ მენიუს და აბრუნებს არჩევანს.
+    /// Enter ან 0 = გამოსვლა/უკან.
+    /// </summary>
     public static int ShowMenu(string title, string[] options, string exitLabel = "გამოსვლა")
     {
-        Console.WriteLine($"\n--- {title} ---");
+        Console.Clear();
+        Console.WriteLine($"--- {title} ---");
         for (int i = 0; i < options.Length; i++)
         {
             Console.WriteLine($"{i + 1}. {options[i]}");
         }
-        Console.WriteLine($"0. {exitLabel}");
+        Console.WriteLine($"0. {exitLabel} (ან Enter)");
 
-        return ReadInt("არჩევანი", 0, options.Length);
+        while (true)
+        {
+            Console.Write("არჩევანი: ");
+            string? input = Console.ReadLine()?.Trim();
+            if (string.IsNullOrEmpty(input))
+            {
+                return 0;
+            }
+            if (int.TryParse(input, out int value) && value >= 0 && value <= options.Length)
+            {
+                return value;
+            }
+            Console.WriteLine("არასწორი არჩევანია.");
+        }
     }
 
     /// <summary>
-    /// აჩვენებს დანომრილ სიას და აბრუნებს არჩეული ელემენტის ინდექსს.
-    /// -1 ნიშნავს, რომ სია ცარიელია ან მომხმარებელმა აირჩია "უკან".
+    /// აჩვენებს დანომრილ სიას და აბრუნებს არჩეულ ინდექსს.
+    /// ცარიელ სიაზე ან Enter-ზე აგდებს BackException-ს (უკან დაბრუნება).
     /// </summary>
     public static int ChooseIndex<T>(string title, IReadOnlyList<T> items, Func<T, string> label)
     {
         if (items.Count == 0)
         {
             Console.WriteLine("სია ცარიელია.");
-            return -1;
+            Pause();
+            throw new BackException();
         }
 
         Console.WriteLine($"\n{title}");
@@ -119,21 +182,29 @@ internal static class ConsoleInput
         {
             Console.WriteLine($"  {i + 1}. {label(items[i])}");
         }
-        Console.WriteLine("  0. უკან");
 
-        return ReadInt("არჩევანი", 0, items.Count) - 1;
+        return ReadInt("არჩევანი", 1, items.Count) - 1;
     }
 
-    /// <summary>ასრულებს მოქმედებას და არასწორი მონაცემების გამონაკლისს ტექსტად აჩვენებს.</summary>
-    public static void Try(Action action)
+    /// <summary>
+    /// ასრულებს მოქმედებას. შემდეგ ელოდება Enter-ს, რომ შედეგი არ გაქრეს.
+    /// Enter-ით "უკან" გასვლისას პაუზა არ არის.
+    /// </summary>
+    public static void Execute(Action action)
     {
         try
         {
             action();
         }
+        catch (BackException)
+        {
+            return;
+        }
         catch (ArgumentException ex)
         {
             Console.WriteLine($"არასწორი მონაცემი: {ex.Message}");
         }
+
+        Pause();
     }
 }

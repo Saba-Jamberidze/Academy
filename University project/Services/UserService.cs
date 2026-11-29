@@ -27,6 +27,13 @@ internal class UserService
                           "admin", Hash("admin123"), "admin@academy.ge");
     }
 
+    /// <summary>
+    /// დროებითი მოსწავლე, რომელზეც UI ამოწმებს ველებს სათითაოდ (მოდელის წესებით).
+    /// ობიექტი არსად ინახება.
+    /// </summary>
+    public Student CreateProbe() =>
+        new Student("Probe", "Probe", new DateOnly(2000, 1, 1), "probe_user", Hash("probe"), "probe@mail.com");
+
     /// <summary>ყველა მომხმარებელი (ადმინი, მოსწავლეები, ლექტორები).</summary>
     public IEnumerable<User> GetAllUsers() =>
         new User[] { admin }

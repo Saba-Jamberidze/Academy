@@ -14,6 +14,15 @@ internal class StudentMenu
         "დავალებები (ნახვა და გაგზავნა)"
     };
 
+    private static readonly string[] Filters =
+{
+        "ყველა",
+        "შეფასებული",
+        "შეუფასებელი (გაგზავნილი)",
+        "ვადაგადაცილებული (არ გაგზავნილა)",
+        "ვადიანი (ჯერ გასაგზავნი)"
+    };
+
     private readonly StudentService studentService;
 
     public StudentMenu(StudentService studentService)
@@ -29,10 +38,10 @@ internal class StudentMenu
             int choice = ConsoleInput.ShowMenu("მოსწავლის მენიუ", Options);
             switch (choice)
             {
-                case 1: ShowMyCourses(); break;
-                case 2: ShowSchedule(); break;
-                case 3: ShowScores(); break;
-                case 4: ConsoleInput.Try(ShowAssignments); break;
+                case 1: ConsoleInput.Execute(ShowMyCourses); break;
+                case 2: ConsoleInput.Execute(ShowSchedule); break;
+                case 3: ConsoleInput.Execute(ShowScores); break;
+                case 4: ConsoleInput.Execute(ShowAssignments); break;
                 case 0: return;
             }
         }
@@ -113,24 +122,46 @@ internal class StudentMenu
             return;
         }
 
-        List<Assignment> assignments = studentService.GetAssignments(course.Id).ToList();
+        // ფილტრის არჩევა (0 ან Enter = უკან)
+        int filter = ConsoleInput.ShowMenu("დავალებების ფილტრი", Filters, "უკან");
+        if (filter == 0)
+        {
+            return;
+        }
+
+        List<Assignment> assignments = studentService.GetAssignments(course.Id)
+            .Where(a => Matches(a, filter))
+            .ToList();
+
         int index = ConsoleInput.ChooseIndex("დავალებები", assignments, a =>
             $"{a.Title} (ვადა: {a.DueDate:yyyy-MM-dd}) - {Status(a)}");
-        if (index < 0)
-        {
-            return;
-        }
 
         Assignment assignment = assignments[index];
-        Console.WriteLine($"\n{assignment.Title}\n{assignment.Description}");
+        Console.WriteLine($"\nდავალება: {assignment.Title}");
+        Console.WriteLine($"აღწერა: {assignment.Description}");
+        Console.WriteLine($"ვადა: {assignment.DueDate:yyyy-MM-dd}");
+        Console.WriteLine($"სტატუსი: {Status(assignment)}");
 
-        if (studentService.GetMySubmission(assignment) is not null)
+        Submission? submission = studentService.GetMySubmission(assignment);
+        if (submission is not null)
         {
-            Console.WriteLine($"სტატუსი: {Status(assignment)}.");
+            // ჩემი გაგზავნილი პასუხი, შეფასება და ლექტორის კომენტარი
+            Console.WriteLine($"\nშენი პასუხი ({submission.SubmittedAt:yyyy-MM-dd HH:mm}):\n{submission.AnswerText}");
+
+            ScoreEntry? score = studentService.GetMyScores(course.Id)
+                .FirstOrDefault(s => s.Type == ScoreType.Assignment && s.Title == assignment.Title);
+            if (score is not null)
+            {
+                Console.WriteLine($"\nშეფასება: {GradeScale.ToLetter(score.Points)}");
+            }
+            if (!string.IsNullOrWhiteSpace(submission.TeacherComment))
+            {
+                Console.WriteLine($"ლექტორის კომენტარი: {submission.TeacherComment}");
+            }
             return;
         }
 
-        string answer = ConsoleInput.ReadText("შენი პასუხი");
+        string answer = ConsoleInput.ReadText("\nშენი პასუხი");
         bool success = studentService.SubmitAssignment(course.Id, assignment.Id, answer);
         Console.WriteLine(success ? "პასუხი გაიგზავნა." : "გაგზავნა ვერ მოხერხდა (შესაძლოა ვადა გასულია).");
     }
@@ -139,6 +170,26 @@ internal class StudentMenu
     private string Status(Assignment assignment)
     {
         Submission? submission = studentService.GetMySubmission(assignment);
-        return submission is null ? "არ გაგზავნილა" : submission.IsGraded ? "შეფასებულია" : "გაგზავნილია";
+        if (submission is not null)
+        {
+            return submission.IsGraded ? "შეფასებულია" : "გაგზავნილია, შეუფასებელია";
+        }
+        return assignment.DueDate < DateOnly.FromDateTime(DateTime.Today) ? "ვადა გაცდენილია" : "არ გაგზავნილა";
+    }
+
+    /// <summary>ამოწმებს, ემთხვევა თუ არა დავალება არჩეულ ფილტრს (1-ყველა ... 5-ვადიანი).</summary>
+    private bool Matches(Assignment assignment, int filter)
+    {
+        Submission? submission = studentService.GetMySubmission(assignment);
+        bool overdue = submission is null && assignment.DueDate < DateOnly.FromDateTime(DateTime.Today);
+
+        return filter switch
+        {
+            2 => submission is { IsGraded: true },
+            3 => submission is { IsGraded: false },
+            4 => overdue,
+            5 => submission is null && !overdue,
+            _ => true
+        };
     }
 }

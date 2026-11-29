@@ -35,12 +35,12 @@ internal class AdminMenu
             int choice = ConsoleInput.ShowMenu("ადმინის მენიუ", Options);
             switch (choice)
             {
-                case 1: ConsoleInput.Try(AddTeacher); break;
-                case 2: ConsoleInput.Try(CreateCourse); break;
-                case 3: ConsoleInput.Try(AddLesson); break;
-                case 4: ConsoleInput.Try(EnrollStudent); break;
-                case 5: ShowUsers(); break;
-                case 6: ShowCourses(); break;
+                case 1: ConsoleInput.Execute(AddTeacher); break;
+                case 2: ConsoleInput.Execute(CreateCourse); break;
+                case 3: ConsoleInput.Execute(AddLesson); break;
+                case 4: ConsoleInput.Execute(EnrollStudent); break;
+                case 5: ConsoleInput.Execute(ShowUsers); break;
+                case 6: ConsoleInput.Execute(ShowCourses); break;
                 case 0: return;
             }
         }
@@ -48,18 +48,11 @@ internal class AdminMenu
 
     private void AddTeacher()
     {
-        string name = ConsoleInput.ReadText("სახელი");
-        string lastName = ConsoleInput.ReadText("გვარი");
-        DateOnly birthDate = ConsoleInput.ReadDate("დაბადების თარიღი");
-        string username = ConsoleInput.ReadText("მომხმარებლის სახელი");
-        string password = ConsoleInput.ReadText("პაროლი (მინიმუმ 4 სიმბოლო)");
-        string email = ConsoleInput.ReadText("ელფოსტა");
+        UserForm.Data d = UserForm.Read(userService);
         string specialization = ConsoleInput.ReadText("სპეციალიზაცია");
 
-        bool success = adminService.AddTeacher(name, lastName, birthDate, username, password, email, specialization);
-        Console.WriteLine(success
-            ? "ლექტორი დაემატა."
-            : "მომხმარებლის სახელი დაკავებულია ან პაროლი ძალიან მოკლეა.");
+        bool success = adminService.AddTeacher(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email, specialization);
+        Console.WriteLine(success ? "ლექტორი დაემატა." : "ლექტორის დამატება ვერ მოხერხდა.");
     }
 
     private void CreateCourse()

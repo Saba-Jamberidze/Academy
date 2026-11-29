@@ -33,12 +33,12 @@ internal class TeacherMenu
             int choice = ConsoleInput.ShowMenu("ლექტორის მენიუ", Options);
             switch (choice)
             {
-                case 1: ShowMyCourses(); break;
-                case 2: ShowSchedule(); break;
-                case 3: ShowStudents(); break;
-                case 4: ConsoleInput.Try(AddLessonScore); break;
-                case 5: ConsoleInput.Try(CreateAssignment); break;
-                case 6: ConsoleInput.Try(GradeSubmissions); break;
+                case 1: ConsoleInput.Execute(ShowMyCourses); break;
+                case 2: ConsoleInput.Execute(ShowSchedule); break;
+                case 3: ConsoleInput.Execute(ShowStudents); break;
+                case 4: ConsoleInput.Execute(AddLessonScore); break;
+                case 5: ConsoleInput.Execute(CreateAssignment); break;
+                case 6: ConsoleInput.Execute(GradeSubmissions); break;
                 case 0: return;
             }
         }
@@ -150,16 +150,17 @@ internal class TeacherMenu
         int index = ConsoleInput.ChooseIndex("შეუფასებელი დავალებები", pending, p =>
             $"{p.Assignment.Title} - {userService.GetById(p.Submission.StudentId)?.GetInfo()} " +
             $"({p.Submission.SubmittedAt:yyyy-MM-dd HH:mm})");
-        if (index < 0)
-        {
-            return;
-        }
 
         var (assignment, submission) = pending[index];
-        Console.WriteLine($"\nპასუხი: {submission.AnswerText}");
-        string letter = ConsoleInput.ReadLetterGrade("შეფასება");
+        Console.WriteLine($"\nდავალება: {assignment.Title}");
+        Console.WriteLine($"აღწერა: {assignment.Description}");
+        Console.WriteLine($"მოსწავლე: {userService.GetById(submission.StudentId)?.GetInfo()}");
+        Console.WriteLine($"მოსწავლის პასუხი: {submission.AnswerText}\n");
 
-        bool success = teacherService.GradeSubmission(course.Id, assignment.Id, submission.Id, letter);
+        string letter = ConsoleInput.ReadLetterGrade("შეფასება");
+        string? comment = ConsoleInput.ReadOptional("კომენტარი (მაგ. რა შეცდომები ჰქონდა)");
+
+        bool success = teacherService.GradeSubmission(course.Id, assignment.Id, submission.Id, letter, comment);
         Console.WriteLine(success ? "დავალება შეფასდა." : "შეფასება ვერ მოხერხდა.");
     }
 }

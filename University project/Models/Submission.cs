@@ -8,6 +8,8 @@ internal class Submission
     public string AnswerText { get; set; }
     public DateTime SubmittedAt { get; set; } = DateTime.Now;
     public bool IsGraded { get; set; } = false;
+    /// <summary>ლექტორის კომენტარი გაგზავნილ დავალებაზე (მაგ. რა შეცდომები ჰქონდა).</summary>
+    public string? TeacherComment { get; set; }
 
     public Submission(Guid studentId, string answerText)
     {
