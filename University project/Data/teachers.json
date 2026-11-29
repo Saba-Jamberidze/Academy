@@ -10,5 +10,17 @@
     "Username": "giorgi",
     "PasswordHash": "03AC674216F3E15C761EE1A5E255F067953623C8B388B4459E13F978D7C846F4",
     "Email": "giorgi@mail.com"
+  },
+  {
+    "Role": "teacher",
+    "Specialization": "ki",
+    "Id": "05722b7b-9e8f-44fe-8928-1eff686949f8",
+    "Name": "saba",
+    "LastName": "f",
+    "BirthDate": "2000-10-10",
+    "Age": 26,
+    "Username": "saba",
+    "PasswordHash": "03AC674216F3E15C761EE1A5E255F067953623C8B388B4459E13F978D7C846F4",
+    "Email": "saba@rg.f"
   }
 ]

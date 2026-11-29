@@ -19,6 +19,20 @@
         "Title": "Calculator",
         "Points": 11,
         "Date": "2026-11-28"
+      },
+      {
+        "CourseId": "0e62fabe-b5e1-4c57-84fa-82e7d76c64eb",
+        "Type": "Lesson",
+        "Title": "კალკულატორი",
+        "Points": 6,
+        "Date": "2026-11-29"
+      },
+      {
+        "CourseId": "0e62fabe-b5e1-4c57-84fa-82e7d76c64eb",
+        "Type": "Assignment",
+        "Title": "მათემატიკა",
+        "Points": 5,
+        "Date": "2026-11-29"
       }
     ],
     "Id": "707ccd8a-f7be-4040-9b37-23d2af513fcc",
@@ -29,5 +43,21 @@
     "Username": "ana",
     "PasswordHash": "03AC674216F3E15C761EE1A5E255F067953623C8B388B4459E13F978D7C846F4",
     "Email": "ana@mail.com"
+  },
+  {
+    "Role": "student",
+    "Status": "Active",
+    "CourseIds": [
+      "677fc953-896b-44bd-a7ad-af11567b75de"
+    ],
+    "Scores": [],
+    "Id": "6f62539c-ccdc-4e51-b1ae-8b02b247e136",
+    "Name": "საბა",
+    "LastName": "ჯამბერიძე",
+    "BirthDate": "2009-12-01",
+    "Age": 16,
+    "Username": "საბა",
+    "PasswordHash": "03AC674216F3E15C761EE1A5E255F067953623C8B388B4459E13F978D7C846F4",
+    "Email": "Sabajamberidze@gmail.com"
   }
 ]
