@@ -58,7 +58,7 @@ internal class AdminMenu
         string specialization = ConsoleInput.ReadText("სპეციალიზაცია");
 
         bool success = await adminService.AddTeacherAsync(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email, specialization);
-        Console.WriteLine(success ? "ლექტორი დაემატა." : "ლექტორის დამატება ვერ მოხერხდა.");
+        ConsoleStyle.Result(success, "ლექტორი დაემატა.", "ლექტორის დამატება ვერ მოხერხდა.");
     }
 
     /// <summary>Reads the data and asynchronously creates a new course for a chosen teacher.</summary>
@@ -66,10 +66,6 @@ internal class AdminMenu
     {
         var teachers = userService.GetAllTeachers();
         int teacherIndex = ConsoleInput.ChooseIndex("აირჩიე ლექტორი", teachers, t => t.GetInfo());
-        if (teacherIndex < 0)
-        {
-            return;
-        }
 
         string name = ConsoleInput.ReadText("კურსის სახელი");
         string description = ConsoleInput.ReadText("აღწერა");
@@ -77,7 +73,7 @@ internal class AdminMenu
         DateOnly startDate = ConsoleInput.ReadDate("დაწყების თარიღი");
 
         Course? course = await adminService.CreateCourseAsync(name, description, months, startDate, teachers[teacherIndex].Id);
-        Console.WriteLine(course is not null ? "კურსი შეიქმნა." : "კურსის შექმნა ვერ მოხერხდა.");
+        ConsoleStyle.Result(course is not null, "კურსი შეიქმნა.", "კურსის შექმნა ვერ მოხერხდა.");
     }
 
     /// <summary>Reads the data and asynchronously adds a lesson to a course's weekly schedule.</summary>
@@ -85,19 +81,13 @@ internal class AdminMenu
     {
         var courses = courseService.GetAllCourses();
         int courseIndex = ConsoleInput.ChooseIndex("აირჩიე კურსი", courses, Display.CourseLabel);
-        if (courseIndex < 0)
-        {
-            return;
-        }
 
         DayOfWeek day = ConsoleInput.ReadDay();
         TimeOnly start = ConsoleInput.ReadTime("დაწყების დრო");
         TimeOnly end = ConsoleInput.ReadTime("დასრულების დრო");
 
         bool success = await adminService.AddLessonAsync(courses[courseIndex].Id, day, start, end);
-        Console.WriteLine(success
-            ? "გაკვეთილი დაემატა განრიგში."
-            : "ვერ დაემატა (ლექტორს ამ დროს სხვა გაკვეთილი აქვს).");
+        ConsoleStyle.Result(success, "გაკვეთილი დაემატა განრიგში.", "ვერ დაემატა (ლექტორს ამ დროს სხვა გაკვეთილი აქვს).");
     }
 
     /// <summary>Asynchronously enrolls a chosen student in a chosen course.</summary>
@@ -105,20 +95,12 @@ internal class AdminMenu
     {
         var students = userService.GetAllStudents();
         int studentIndex = ConsoleInput.ChooseIndex("აირჩიე მოსწავლე", students, s => s.GetInfo());
-        if (studentIndex < 0)
-        {
-            return;
-        }
 
         var courses = courseService.GetAllCourses();
         int courseIndex = ConsoleInput.ChooseIndex("აირჩიე კურსი", courses, Display.CourseLabel);
-        if (courseIndex < 0)
-        {
-            return;
-        }
 
         bool success = await adminService.EnrollStudentAsync(students[studentIndex].Id, courses[courseIndex].Id);
-        Console.WriteLine(success ? "მოსწავლე ჩაირიცხა." : "ვერ ჩაირიცხა (შესაძლოა უკვე ჩარიცხულია).");
+        ConsoleStyle.Result(success, "მოსწავლე ჩაირიცხა.", "ვერ ჩაირიცხა (შესაძლოა უკვე ჩარიცხულია).");
     }
 
     /// <summary>Shows all users with their roles.</summary>
@@ -136,7 +118,7 @@ internal class AdminMenu
     {
         if (courseService.GetAllCourses().Count == 0)
         {
-            Console.WriteLine("კურსები ჯერ არ არის.");
+            ConsoleStyle.Info("კურსები ჯერ არ არის.");
             return;
         }
 

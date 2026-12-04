@@ -48,12 +48,12 @@ internal class TeacherMenu
         }
     }
 
-    /// <summary>Lets the teacher choose one of their active courses (null = back).</summary>
-    private Course? ChooseCourse()
+    /// <summary>Lets the teacher choose one of their active courses (going back is handled by <see cref="BackException"/>).</summary>
+    private Course ChooseCourse()
     {
         List<Course> courses = teacherService.GetMyActiveCourses().ToList();
         int index = ConsoleInput.ChooseIndex("აირჩიე კურსი", courses, Display.CourseLabel);
-        return index < 0 ? null : courses[index];
+        return courses[index];
     }
 
     /// <summary>Shows all courses of the teacher.</summary>
@@ -62,7 +62,7 @@ internal class TeacherMenu
         List<Course> courses = teacherService.GetMyCourses().ToList();
         if (courses.Count == 0)
         {
-            Console.WriteLine("კურსები ჯერ არ გაქვს.");
+            ConsoleStyle.Info("კურსები ჯერ არ გაქვს.");
             return;
         }
 
@@ -79,7 +79,7 @@ internal class TeacherMenu
         List<(Course Course, LessonSlot Slot)> schedule = teacherService.GetMySchedule().ToList();
         if (schedule.Count == 0)
         {
-            Console.WriteLine("განრიგი ცარიელია.");
+            ConsoleStyle.Info("განრიგი ცარიელია.");
             return;
         }
 
@@ -93,14 +93,16 @@ internal class TeacherMenu
     /// <summary>Shows the students of a chosen course.</summary>
     private void ShowStudents()
     {
-        Course? course = ChooseCourse();
-        if (course is null)
+        Course course = ChooseCourse();
+
+        List<Student> students = teacherService.GetStudentsInCourse(course.Id).ToList();
+        if (students.Count == 0)
         {
+            ConsoleStyle.Info("ამ კურსზე მოსწავლეები ჯერ არ არის.");
             return;
         }
 
-        List<Student> students = teacherService.GetStudentsInCourse(course.Id).ToList();
-        Console.WriteLine(students.Count == 0 ? "ამ კურსზე მოსწავლეები ჯერ არ არის." : string.Empty);
+        Console.WriteLine();
         foreach (Student student in students)
         {
             Console.WriteLine(student.GetInfo());
@@ -110,51 +112,35 @@ internal class TeacherMenu
     /// <summary>Reads the data and asynchronously writes a lesson score for a student.</summary>
     private async Task AddLessonScoreAsync()
     {
-        Course? course = ChooseCourse();
-        if (course is null)
-        {
-            return;
-        }
+        Course course = ChooseCourse();
 
         List<Student> students = teacherService.GetStudentsInCourse(course.Id).ToList();
         int studentIndex = ConsoleInput.ChooseIndex("აირჩიე მოსწავლე", students, s => s.GetInfo());
-        if (studentIndex < 0)
-        {
-            return;
-        }
 
         string title = ConsoleInput.ReadText("გაკვეთილის სათაური (მაგ. გაკვეთილი 3)");
         string letter = ConsoleInput.ReadLetterGrade("შეფასება");
 
         bool success = await teacherService.AddLessonScoreAsync(course.Id, students[studentIndex].Id, title, letter);
-        Console.WriteLine(success ? "ქულა დაიწერა." : "ქულის დაწერა ვერ მოხერხდა.");
+        ConsoleStyle.Result(success, "ქულა დაიწერა.", "ქულის დაწერა ვერ მოხერხდა.");
     }
 
     /// <summary>Reads the data and asynchronously gives a new assignment to a course.</summary>
     private async Task CreateAssignmentAsync()
     {
-        Course? course = ChooseCourse();
-        if (course is null)
-        {
-            return;
-        }
+        Course course = ChooseCourse();
 
         string title = ConsoleInput.ReadText("დავალების სათაური");
         string description = ConsoleInput.ReadText("აღწერა");
         DateOnly dueDate = ConsoleInput.ReadDate("ვადა");
 
         Assignment? assignment = await teacherService.CreateAssignmentAsync(course.Id, title, description, dueDate);
-        Console.WriteLine(assignment is not null ? "დავალება გაიცა." : "დავალების გაცემა ვერ მოხერხდა.");
+        ConsoleStyle.Result(assignment is not null, "დავალება გაიცა.", "დავალების გაცემა ვერ მოხერხდა.");
     }
 
     /// <summary>Lets the teacher pick an ungraded submission and asynchronously grades it.</summary>
     private async Task GradeSubmissionsAsync()
     {
-        Course? course = ChooseCourse();
-        if (course is null)
-        {
-            return;
-        }
+        Course course = ChooseCourse();
 
         var pending = teacherService.GetUngradedSubmissions(course.Id).ToList();
         int index = ConsoleInput.ChooseIndex("შეუფასებელი დავალებები", pending, p =>
@@ -171,6 +157,6 @@ internal class TeacherMenu
         string? comment = ConsoleInput.ReadOptional("კომენტარი (მაგ. რა შეცდომები ჰქონდა)");
 
         bool success = await teacherService.GradeSubmissionAsync(course.Id, assignment.Id, submission.Id, letter, comment);
-        Console.WriteLine(success ? "დავალება შეფასდა." : "შეფასება ვერ მოხერხდა.");
+        ConsoleStyle.Result(success, "დავალება შეფასდა.", "შეფასება ვერ მოხერხდა.");
     }
 }
