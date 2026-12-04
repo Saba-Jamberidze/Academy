@@ -1,4 +1,4 @@
-﻿//https://github.com/Saba-Jamberidze/Academy-project
+﻿//https://github.com/Saba-Jamberidze/Academy
 
 using Academy.Contracts;
 using Academy.Models;
