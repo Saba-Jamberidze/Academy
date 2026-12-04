@@ -1,68 +1,68 @@
 # Academy
 
-A console application for managing an educational academy, written in C# (.NET 10).
-It supports three roles - **admin**, **teacher** and **student** - and stores all data in JSON files.
+კონსოლური აპლიკაცია საგანმანათლებლო აკადემიის სამართავად, დაწერილია C#-ზე (.NET 10).
+მას სამი როლი აქვს - **ადმინი**, **ლექტორი** და **მოსწავლე** - და ყველა მონაცემს JSON ფაილებში ინახავს.
 
-## Features
+## შესაძლებლობები
 
-### Admin
-- Add teachers
-- Create courses (name, description, duration, start date, teacher)
-- Add lessons to a course's weekly schedule (a teacher cannot have two overlapping lessons)
-- Enroll students in courses
-- View all users and all courses
+### ადმინი
+- ლექტორის დამატება
+- კურსის შექმნა (სახელი, აღწერა, ხანგრძლივობა, დაწყების თარიღი, ლექტორი)
+- გაკვეთილების დამატება კურსის ყოველკვირეულ განრიგში (ერთ ლექტორს ორი გადაფარებადი გაკვეთილი ვერ ექნება)
+- მოსწავლეების ჩარიცხვა კურსზე
+- ყველა მომხმარებლისა და ყველა კურსის ნახვა
 
-### Teacher
-- View own courses, weekly schedule and the students of a course
-- Write a lesson score for a student
-- Give assignments with a due date
-- Grade submitted answers and leave a comment
+### ლექტორი
+- საკუთარი კურსების, ყოველკვირეული განრიგისა და კურსის მოსწავლეების ნახვა
+- მოსწავლისთვის გაკვეთილის ქულის დაწერა
+- დავალებების გაცემა ვადით
+- გაგზავნილი პასუხების შეფასება და კომენტარის დატოვება
 
-### Student
-- Self-registration (automatic login afterwards)
-- View own courses, weekly schedule and scores
-- Final grade per course (weighted average: assignment = 2, lesson = 1)
-- View assignments with filters (graded, ungraded, overdue, still open) and submit answers
+### მოსწავლე
+- თვითრეგისტრაცია (მერე ავტომატურად შედის სისტემაში)
+- საკუთარი კურსების, ყოველკვირეული განრიგისა და ქულების ნახვა
+- ჯამური შეფასება კურსზე (შეწონილი საშუალო: დავალება = 2, გაკვეთილი = 1)
+- დავალებების ნახვა ფილტრებით (შეფასებული, შეუფასებელი, ვადაგადაცილებული, ჯერ გასაგზავნი) და პასუხების გაგზავნა
 
-Grades use a letter scale from `F` (0) to `A+` (12).
+შეფასების სკალა არის ასოებით `F`-იდან (0) `A+`-მდე (12).
 
-## Asynchronous programming
+## ასინქრონული პროგრამირება
 
-All file work is asynchronous and based on `Task`:
+ფაილებთან მუშაობა მთლიანად ასინქრონულია და `Task`-ზეა დაფუძნებული:
 
-- `JsonFileService<T>` reads and writes with `StreamReader` / `StreamWriter` and `await`.
-  A `SemaphoreSlim` allows only one operation per file at a time (`await` is not allowed inside `lock`).
-- `Repository<T>` is created with `CreateAsync`, because a constructor cannot be awaited.
-- At startup the three data files are loaded concurrently with `Task.WhenAll`.
-- Grading a submission saves the students file and the courses file concurrently.
-- Every method that writes to a file returns a `Task` and ends with `Async` (e.g. `RegisterStudentAsync`, `GradeSubmissionAsync`).
+- `JsonFileService<T>` კითხულობს და წერს `StreamReader` / `StreamWriter`-ით და `await`-ით.
+  `SemaphoreSlim` ერთ ფაილზე ერთდროულად მხოლოდ ერთ ოპერაციას უშვებს (`lock`-ში `await` არ შეიძლება).
+- `Repository<T>` იქმნება `CreateAsync`-ით, რადგან კონსტრუქტორს `await` ვერ გაუკეთდება.
+- გაშვებისას სამივე მონაცემთა ფაილი პარალელურად იტვირთება `Task.WhenAll`-ით.
+- პასუხის შეფასებისას მოსწავლეების ფაილი და კურსების ფაილი ერთდროულად ინახება.
+- ყოველი მეთოდი, რომელიც ფაილში წერს, აბრუნებს `Task`-ს და სახელი `Async`-ით მთავრდება (მაგ. `RegisterStudentAsync`, `GradeSubmissionAsync`).
 
-## Project structure
+## პროექტის სტრუქტურა
 
 ```
 Academy/
   Contracts/      IEntity, IRepository<T>, IFileService<T>
   Models/         User, Student, Teacher, Admin, Course, LessonSlot,
                   Assignment, Submission, ScoreEntry, GradeScale
-  Repositories/   Repository<T> (in-memory list + async file saving)
+  Repositories/   Repository<T> (მეხსიერებაში სია + ასინქრონული შენახვა ფაილში)
   Services/       JsonFileService<T>, UserService, SessionService, CourseService,
                   AdminService, TeacherService, StudentService
   UI/             MainMenu, AdminMenu, TeacherMenu, StudentMenu, UserForm,
                   ConsoleInput, ConsoleStyle, Display
   Data/           students.json, teachers.json, courses.json
-  Program.cs      Wiring: files -> repositories -> services -> menu
+  Program.cs      აწყობა: ფაილები -> რეპოზიტორიები -> სერვისები -> მენიუ
 ```
 
-Layers depend on abstractions (`IRepository<T>`, `IFileService<T>`), so file storage can be replaced without touching the services.
+შრეები აბსტრაქციებზე (`IRepository<T>`, `IFileService<T>`) არიან დამოკიდებულები, ამიტომ ფაილური შენახვა სერვისების შეცვლის გარეშე შეიძლება ჩანაცვლდეს.
 
-## Console styling
+## კონსოლის გაფორმება
 
-`ConsoleStyle` provides colored output without external packages:
-centered headers, separator lines, and green / red / yellow messages for success, errors and information.
+`ConsoleStyle` ფერად გამოტანას უზრუნველყოფს გარე პაკეტების გარეშე:
+გაცენტრილი სათაურები, გამყოფი ხაზები და მწვანე / წითელი / ყვითელი შეტყობინებები წარმატების, შეცდომისა და ინფორმაციისთვის.
 
-## Getting started
+## გაშვება
 
-Requirements: [.NET 10 SDK](https://dotnet.microsoft.com/download).
+საჭიროა [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```bash
 git clone https://github.com/Saba-Jamberidze/Academy.git
@@ -70,20 +70,20 @@ cd Academy
 dotnet run --project Academy
 ```
 
-Or open `Academy.slnx` in Visual Studio and press F5.
+ან გახსენი `Academy.slnx` Visual Studio-ში და დააჭირე F5-ს.
 
-Data is stored in the project's `Data` folder (it is created automatically if it is missing).
+მონაცემები ინახება პროექტის `Data` საქაღალდეში (თუ ის არ არსებობს, ავტომატურად შეიქმნება).
 
-### Default admin account
+### ადმინის ნაგულისხმევი ანგარიში
 
-| Username | Password   |
-|----------|------------|
-| `admin`  | `admin123` |
+| მომხმარებელი | პაროლი     |
+|--------------|------------|
+| `admin`      | `admin123` |
 
-The admin is created in code and is not stored in a file. Teachers are added by the admin; students register themselves.
+ადმინი იქმნება კოდში და ფაილში არ ინახება. ლექტორებს ადმინი ამატებს, მოსწავლეები თავად რეგისტრირდებიან.
 
-## Notes
+## შენიშვნები
 
-- Passwords are stored as SHA256 hashes.
-- Pressing **Enter** on an empty input goes back everywhere.
-- The user interface text is in Georgian; code comments are in English.
+- პაროლები SHA256 ჰეშად ინახება.
+- ცარიელ შეყვანაზე **Enter**-ის დაჭერა ყველგან უკან დაბრუნებას ნიშნავს.
+- მომხმარებლის ინტერფეისის ტექსტი ქართულია; XML დოკუმენტაციის კომენტარები (`///`) ინგლისურია.
