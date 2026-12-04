@@ -3,9 +3,10 @@ using Academy.Services;
 
 namespace Academy.UI;
 
-/// <summary>ადმინის მენიუ: ლექტორები, კურსები, განრიგი, ჩარიცხვა, მომხმარებლების ნახვა.</summary>
+/// <summary>Admin menu: teachers, courses, schedule, enrollment, viewing users.</summary>
 internal class AdminMenu
 {
+    /// <summary>Main menu options.</summary>
     private static readonly string[] Options =
     {
         "ლექტორის დამატება",
@@ -20,6 +21,10 @@ internal class AdminMenu
     private readonly UserService userService;
     private readonly CourseService courseService;
 
+    /// <summary>Creates the admin menu.</summary>
+    /// <param name="adminService">The service of the logged-in admin.</param>
+    /// <param name="userService">Shared user service.</param>
+    /// <param name="courseService">Shared course service.</param>
     public AdminMenu(AdminService adminService, UserService userService, CourseService courseService)
     {
         this.adminService = adminService;
@@ -27,18 +32,18 @@ internal class AdminMenu
         this.courseService = courseService;
     }
 
-    /// <summary>მენიუს ციკლი, სანამ ადმინი არ გამოვა.</summary>
-    public void Run()
+    /// <summary>Menu loop that runs until the admin leaves.</summary>
+    public async Task RunAsync()
     {
         while (true)
         {
             int choice = ConsoleInput.ShowMenu("ადმინის მენიუ", Options);
             switch (choice)
             {
-                case 1: ConsoleInput.Execute(AddTeacher); break;
-                case 2: ConsoleInput.Execute(CreateCourse); break;
-                case 3: ConsoleInput.Execute(AddLesson); break;
-                case 4: ConsoleInput.Execute(EnrollStudent); break;
+                case 1: await ConsoleInput.ExecuteAsync(AddTeacherAsync); break;
+                case 2: await ConsoleInput.ExecuteAsync(CreateCourseAsync); break;
+                case 3: await ConsoleInput.ExecuteAsync(AddLessonAsync); break;
+                case 4: await ConsoleInput.ExecuteAsync(EnrollStudentAsync); break;
                 case 5: ConsoleInput.Execute(ShowUsers); break;
                 case 6: ConsoleInput.Execute(ShowCourses); break;
                 case 0: return;
@@ -46,16 +51,18 @@ internal class AdminMenu
         }
     }
 
-    private void AddTeacher()
+    /// <summary>Reads the data and asynchronously adds a new teacher.</summary>
+    private async Task AddTeacherAsync()
     {
         UserForm.Data d = UserForm.Read(userService);
         string specialization = ConsoleInput.ReadText("სპეციალიზაცია");
 
-        bool success = adminService.AddTeacher(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email, specialization);
+        bool success = await adminService.AddTeacherAsync(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email, specialization);
         Console.WriteLine(success ? "ლექტორი დაემატა." : "ლექტორის დამატება ვერ მოხერხდა.");
     }
 
-    private void CreateCourse()
+    /// <summary>Reads the data and asynchronously creates a new course for a chosen teacher.</summary>
+    private async Task CreateCourseAsync()
     {
         var teachers = userService.GetAllTeachers();
         int teacherIndex = ConsoleInput.ChooseIndex("აირჩიე ლექტორი", teachers, t => t.GetInfo());
@@ -69,11 +76,12 @@ internal class AdminMenu
         int months = ConsoleInput.ReadInt("ხანგრძლივობა თვეებში", 1, 36);
         DateOnly startDate = ConsoleInput.ReadDate("დაწყების თარიღი");
 
-        Course? course = adminService.CreateCourse(name, description, months, startDate, teachers[teacherIndex].Id);
+        Course? course = await adminService.CreateCourseAsync(name, description, months, startDate, teachers[teacherIndex].Id);
         Console.WriteLine(course is not null ? "კურსი შეიქმნა." : "კურსის შექმნა ვერ მოხერხდა.");
     }
 
-    private void AddLesson()
+    /// <summary>Reads the data and asynchronously adds a lesson to a course's weekly schedule.</summary>
+    private async Task AddLessonAsync()
     {
         var courses = courseService.GetAllCourses();
         int courseIndex = ConsoleInput.ChooseIndex("აირჩიე კურსი", courses, Display.CourseLabel);
@@ -86,13 +94,14 @@ internal class AdminMenu
         TimeOnly start = ConsoleInput.ReadTime("დაწყების დრო");
         TimeOnly end = ConsoleInput.ReadTime("დასრულების დრო");
 
-        bool success = adminService.AddLesson(courses[courseIndex].Id, day, start, end);
+        bool success = await adminService.AddLessonAsync(courses[courseIndex].Id, day, start, end);
         Console.WriteLine(success
             ? "გაკვეთილი დაემატა განრიგში."
             : "ვერ დაემატა (ლექტორს ამ დროს სხვა გაკვეთილი აქვს).");
     }
 
-    private void EnrollStudent()
+    /// <summary>Asynchronously enrolls a chosen student in a chosen course.</summary>
+    private async Task EnrollStudentAsync()
     {
         var students = userService.GetAllStudents();
         int studentIndex = ConsoleInput.ChooseIndex("აირჩიე მოსწავლე", students, s => s.GetInfo());
@@ -108,10 +117,11 @@ internal class AdminMenu
             return;
         }
 
-        bool success = adminService.EnrollStudent(students[studentIndex].Id, courses[courseIndex].Id);
+        bool success = await adminService.EnrollStudentAsync(students[studentIndex].Id, courses[courseIndex].Id);
         Console.WriteLine(success ? "მოსწავლე ჩაირიცხა." : "ვერ ჩაირიცხა (შესაძლოა უკვე ჩარიცხულია).");
     }
 
+    /// <summary>Shows all users with their roles.</summary>
     private void ShowUsers()
     {
         Console.WriteLine();
@@ -121,6 +131,7 @@ internal class AdminMenu
         }
     }
 
+    /// <summary>Shows all courses with teacher, lessons, assignments and student count.</summary>
     private void ShowCourses()
     {
         if (courseService.GetAllCourses().Count == 0)

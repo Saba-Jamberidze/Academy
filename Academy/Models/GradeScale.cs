@@ -1,16 +1,16 @@
 ﻿namespace Academy.Models;
 
-/// <summary>ასო-შეფასებების სკალა (F=0 ... A+=12) და ქულების ჯამური შეფასების დათვლა.</summary>
+/// <summary>Letter grade scale (F=0 ... A+=12) and calculation of the final grade from scores.</summary>
 internal static class GradeScale
 {
-    // ინდექსი = რიცხვითი მნიშვნელობა
+    // Index = numeric value
     private static readonly string[] Scale =
         { "F", "D-", "D", "D+", "C-", "C", "C+", "B-", "B", "B+", "A-", "A", "A+" };
 
-    /// <summary>მაქსიმალური რიცხვითი ქულა (A+).</summary>
+    /// <summary>Maximum numeric score (A+).</summary>
     public static int MaxPoints => Scale.Length - 1;
 
-    /// <summary>ასოს (მაგ. "a+") გადაჰყავს რიცხვად. false, თუ ასო არასწორია.</summary>
+    /// <summary>Converts a letter (e.g. "a+") to a number. Returns false if the letter is invalid.</summary>
     public static bool TryParse(string? input, out int points)
     {
         points = -1;
@@ -23,12 +23,12 @@ internal static class GradeScale
         return points >= 0;
     }
 
-    /// <summary>რიცხვს გადაჰყავს ასოდ (საჩვენებლად).</summary>
+    /// <summary>Converts a number to a letter (for display).</summary>
     public static string ToLetter(int points) => Scale[Math.Clamp(points, 0, MaxPoints)];
 
     /// <summary>
-    /// შეწონილი საშუალო: დავალების წონა 2, გაკვეთილის წონა 1.
-    /// აბრუნებს null-ს, თუ ქულები საერთოდ არ არის.
+    /// Weighted average: an assignment has weight 2, a lesson has weight 1.
+    /// Returns null if there are no scores at all.
     /// </summary>
     public static double? Average(IEnumerable<ScoreEntry> scores)
     {
@@ -45,7 +45,7 @@ internal static class GradeScale
         return weightSum == 0 ? null : total / weightSum;
     }
 
-    /// <summary>ჯამური შეფასება ასოთი (მაგ. "A-") ან null, თუ ქულები არ არის.</summary>
+    /// <summary>Final grade as a letter (e.g. "A-"), or null if there are no scores.</summary>
     public static string? FinalLetter(IEnumerable<ScoreEntry> scores)
     {
         double? average = Average(scores);

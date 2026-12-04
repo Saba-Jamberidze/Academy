@@ -3,9 +3,10 @@ using Academy.Services;
 
 namespace Academy.UI;
 
-/// <summary>ლექტორის მენიუ: კურსები, განრიგი, ქულები გაკვეთილზე, დავალების გაცემა და შეფასება.</summary>
+/// <summary>Teacher menu: courses, schedule, lesson scores, giving and grading assignments.</summary>
 internal class TeacherMenu
 {
+    /// <summary>Main menu options.</summary>
     private static readonly string[] Options =
     {
         "ჩემი კურსები",
@@ -19,14 +20,17 @@ internal class TeacherMenu
     private readonly TeacherService teacherService;
     private readonly UserService userService;
 
+    /// <summary>Creates the menu for one teacher.</summary>
+    /// <param name="teacherService">The service of the logged-in teacher.</param>
+    /// <param name="userService">Shared user service (used to show student info).</param>
     public TeacherMenu(TeacherService teacherService, UserService userService)
     {
         this.teacherService = teacherService;
         this.userService = userService;
     }
 
-    /// <summary>მენიუს ციკლი, სანამ ლექტორი არ გამოვა.</summary>
-    public void Run()
+    /// <summary>Menu loop that runs until the teacher leaves.</summary>
+    public async Task RunAsync()
     {
         while (true)
         {
@@ -36,15 +40,15 @@ internal class TeacherMenu
                 case 1: ConsoleInput.Execute(ShowMyCourses); break;
                 case 2: ConsoleInput.Execute(ShowSchedule); break;
                 case 3: ConsoleInput.Execute(ShowStudents); break;
-                case 4: ConsoleInput.Execute(AddLessonScore); break;
-                case 5: ConsoleInput.Execute(CreateAssignment); break;
-                case 6: ConsoleInput.Execute(GradeSubmissions); break;
+                case 4: await ConsoleInput.ExecuteAsync(AddLessonScoreAsync); break;
+                case 5: await ConsoleInput.ExecuteAsync(CreateAssignmentAsync); break;
+                case 6: await ConsoleInput.ExecuteAsync(GradeSubmissionsAsync); break;
                 case 0: return;
             }
         }
     }
 
-    /// <summary>ათხოვებს ლექტორს თავისი აქტიური კურსის არჩევას (null = უკან).</summary>
+    /// <summary>Lets the teacher choose one of their active courses (null = back).</summary>
     private Course? ChooseCourse()
     {
         List<Course> courses = teacherService.GetMyActiveCourses().ToList();
@@ -52,6 +56,7 @@ internal class TeacherMenu
         return index < 0 ? null : courses[index];
     }
 
+    /// <summary>Shows all courses of the teacher.</summary>
     private void ShowMyCourses()
     {
         List<Course> courses = teacherService.GetMyCourses().ToList();
@@ -68,6 +73,7 @@ internal class TeacherMenu
         }
     }
 
+    /// <summary>Shows the teacher's weekly schedule.</summary>
     private void ShowSchedule()
     {
         List<(Course Course, LessonSlot Slot)> schedule = teacherService.GetMySchedule().ToList();
@@ -84,6 +90,7 @@ internal class TeacherMenu
         }
     }
 
+    /// <summary>Shows the students of a chosen course.</summary>
     private void ShowStudents()
     {
         Course? course = ChooseCourse();
@@ -100,7 +107,8 @@ internal class TeacherMenu
         }
     }
 
-    private void AddLessonScore()
+    /// <summary>Reads the data and asynchronously writes a lesson score for a student.</summary>
+    private async Task AddLessonScoreAsync()
     {
         Course? course = ChooseCourse();
         if (course is null)
@@ -118,11 +126,12 @@ internal class TeacherMenu
         string title = ConsoleInput.ReadText("გაკვეთილის სათაური (მაგ. გაკვეთილი 3)");
         string letter = ConsoleInput.ReadLetterGrade("შეფასება");
 
-        bool success = teacherService.AddLessonScore(course.Id, students[studentIndex].Id, title, letter);
+        bool success = await teacherService.AddLessonScoreAsync(course.Id, students[studentIndex].Id, title, letter);
         Console.WriteLine(success ? "ქულა დაიწერა." : "ქულის დაწერა ვერ მოხერხდა.");
     }
 
-    private void CreateAssignment()
+    /// <summary>Reads the data and asynchronously gives a new assignment to a course.</summary>
+    private async Task CreateAssignmentAsync()
     {
         Course? course = ChooseCourse();
         if (course is null)
@@ -134,11 +143,12 @@ internal class TeacherMenu
         string description = ConsoleInput.ReadText("აღწერა");
         DateOnly dueDate = ConsoleInput.ReadDate("ვადა");
 
-        Assignment? assignment = teacherService.CreateAssignment(course.Id, title, description, dueDate);
+        Assignment? assignment = await teacherService.CreateAssignmentAsync(course.Id, title, description, dueDate);
         Console.WriteLine(assignment is not null ? "დავალება გაიცა." : "დავალების გაცემა ვერ მოხერხდა.");
     }
 
-    private void GradeSubmissions()
+    /// <summary>Lets the teacher pick an ungraded submission and asynchronously grades it.</summary>
+    private async Task GradeSubmissionsAsync()
     {
         Course? course = ChooseCourse();
         if (course is null)
@@ -160,7 +170,7 @@ internal class TeacherMenu
         string letter = ConsoleInput.ReadLetterGrade("შეფასება");
         string? comment = ConsoleInput.ReadOptional("კომენტარი (მაგ. რა შეცდომები ჰქონდა)");
 
-        bool success = teacherService.GradeSubmission(course.Id, assignment.Id, submission.Id, letter, comment);
+        bool success = await teacherService.GradeSubmissionAsync(course.Id, assignment.Id, submission.Id, letter, comment);
         Console.WriteLine(success ? "დავალება შეფასდა." : "შეფასება ვერ მოხერხდა.");
     }
 }

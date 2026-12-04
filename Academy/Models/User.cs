@@ -2,13 +2,15 @@
 
 namespace Academy.Models;
 
-/// <summary>საბაზო მომხმარებელი (მოსწავლისა და ლექტორის საერთო მონაცემები).</summary>
+/// <summary>Base user (data shared by students, teachers and the admin).</summary>
 internal class User : IEntity
 {
+    /// <summary>Unique identifier of the user.</summary>
     public Guid Id { get; init; } = Guid.NewGuid();
 
-    /// <summary>მომხმარებლის როლი (გადაფარავენ შთამომავალი კლასები).</summary>
+    /// <summary>The user's role (overridden by derived classes).</summary>
     public virtual string Role => "user";
+    /// <summary>First name (cannot be empty).</summary>
     public string Name
     {
         get;
@@ -21,6 +23,7 @@ internal class User : IEntity
             field = value.Trim();
         }
     }
+    /// <summary>Last name (cannot be empty).</summary>
     public string LastName
     {
         get;
@@ -34,6 +37,7 @@ internal class User : IEntity
         }
     }
 
+    /// <summary>Date of birth (cannot be in the future).</summary>
     public DateOnly BirthDate
     {
         get;
@@ -46,6 +50,7 @@ internal class User : IEntity
             field = value;
         }
     }
+    /// <summary>Age in full years (calculated from the date of birth).</summary>
     public int Age
     {
         get
@@ -54,12 +59,13 @@ internal class User : IEntity
             int age = today.Year - BirthDate.Year;
             if (BirthDate > today.AddYears(-age))
             {
-                age--; // დაბადების დღე ამ წელს ჯერ არ დამდგარა
+                age--; // The birthday has not happened yet this year
             }
             return age;
         }
     }
 
+    /// <summary>Login name (cannot be empty).</summary>
     public string Username
     {
         get;
@@ -72,7 +78,9 @@ internal class User : IEntity
             field = value.Trim();
         }
     }
+    /// <summary>SHA256 hash of the password (the password itself is never stored).</summary>
     public string PasswordHash { get; set; }
+    /// <summary>Email address (must contain "@").</summary>
     public string Email
     {
         get;
@@ -86,6 +94,7 @@ internal class User : IEntity
         }
     }
 
+    /// <summary>Creates a user. Invalid values make the property setters throw <see cref="ArgumentException"/>.</summary>
     public User(
                 string name,
                 string lastName,
@@ -102,5 +111,6 @@ internal class User : IEntity
         Email = email;
     }
 
+    /// <summary>Short description of the user (overridden by derived classes).</summary>
     public virtual string GetInfo() => $"{Name} {LastName} ({Role})";
 }

@@ -3,40 +3,43 @@
 namespace Academy.Services;
 
 /// <summary>
-/// მოსწავლის სერვისი: საკუთარი კურსები, განრიგი, ქულები, ჯამური შეფასება
-/// და დავალების გაგზავნა.
+/// Student service: own courses, schedule, scores, final grade
+/// and submitting assignments.
 /// </summary>
 internal class StudentService
 {
     private readonly Student student;
     private readonly CourseService courseService;
 
+    /// <summary>Creates the service for one logged-in student.</summary>
+    /// <param name="student">The student the service works for.</param>
+    /// <param name="courseService">Shared course service.</param>
     public StudentService(Student student, CourseService courseService)
     {
         this.student = student;
         this.courseService = courseService;
     }
 
-    /// <summary>მოსწავლის ყველა კურსი.</summary>
+    /// <summary>Returns all courses of the student.</summary>
     public IEnumerable<Course> GetMyCourses() => courseService.GetCoursesForStudent(student);
 
-    /// <summary>მოსწავლის აქტიური კურსები.</summary>
+    /// <summary>Returns the active courses of the student.</summary>
     public IEnumerable<Course> GetMyActiveCourses() => GetMyCourses().Where(c => c.IsActive);
 
-    /// <summary>მოსწავლის კვირეული განრიგი (აქტიური კურსების გაკვეთილები).</summary>
+    /// <summary>Returns the student's weekly schedule (lessons of active courses).</summary>
     public IEnumerable<(Course Course, LessonSlot Slot)> GetMySchedule() =>
         courseService.BuildSchedule(GetMyCourses());
 
-    /// <summary>ჩემი ქულები კურსზე (თარიღით დალაგებული).</summary>
+    /// <summary>Returns my scores in a course (ordered by date).</summary>
     public IEnumerable<ScoreEntry> GetMyScores(Guid courseId) => student.GetScores(courseId);
 
-    /// <summary>ჩემი ჯამური შეფასება კურსზე ასოთი (მაგ. "A-") ან null, თუ ქულები ჯერ არ არის.</summary>
+    /// <summary>Returns my final grade in a course as a letter (e.g. "A-"), or null if there are no scores yet.</summary>
     public string? GetFinalLetter(Guid courseId) => student.GetFinalLetter(courseId);
 
-    /// <summary>ჩემი ჯამური საშუალო კურსზე რიცხვით (0-12) ან null.</summary>
+    /// <summary>Returns my final average in a course as a number (0-12), or null.</summary>
     public double? GetFinalAverage(Guid courseId) => GradeScale.Average(student.GetScores(courseId));
 
-    /// <summary>დავალებები კურსზე, რომელზეც ჩარიცხული ვარ (სხვა კურსზე ცარიელი სია).</summary>
+    /// <summary>Returns the assignments of a course I am enrolled in (an empty list for any other course).</summary>
     public IEnumerable<Assignment> GetAssignments(Guid courseId)
     {
         if (!student.CourseIds.Contains(courseId))
@@ -48,10 +51,11 @@ internal class StudentService
     }
 
     /// <summary>
-    /// აგზავნის პასუხს დავალებაზე. false, თუ კურსზე ჩარიცხული არ ვარ, დავალება არ არსებობს,
-    /// ვადა გასულია ან უკვე გამიგზავნია. ცარიელი პასუხისას Submission ArgumentException-ს აგდებს.
+    /// Asynchronously submits an answer to an assignment. Returns false if I am not enrolled in the course,
+    /// the assignment does not exist, the due date has passed or I have already submitted.
+    /// <see cref="Submission"/> throws <see cref="ArgumentException"/> for an empty answer.
     /// </summary>
-    public bool SubmitAssignment(Guid courseId, Guid assignmentId, string answerText)
+    public async Task<bool> SubmitAssignmentAsync(Guid courseId, Guid assignmentId, string answerText)
     {
         if (!student.CourseIds.Contains(courseId))
         {
@@ -69,11 +73,11 @@ internal class StudentService
         }
 
         assignment.Submissions.Add(new Submission(student.Id, answerText));
-        courseService.SaveChanges();
+        await courseService.SaveChangesAsync();
         return true;
     }
 
-    /// <summary>ჩემი გაგზავნილი პასუხი დავალებაზე (null, თუ არ გამიგზავნია).</summary>
+    /// <summary>Returns my submitted answer for an assignment (null if I have not submitted).</summary>
     public Submission? GetMySubmission(Assignment assignment) =>
         assignment.Submissions.FirstOrDefault(s => s.StudentId == student.Id);
 }

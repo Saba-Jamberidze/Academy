@@ -1,9 +1,11 @@
 ﻿namespace Academy.Models;
 
-/// <summary>დავალება, რომელსაც ლექტორი აძლევს კურსის მოსწავლეებს. შეიცავს გაგზავნილ პასუხებს.</summary>
+/// <summary>An assignment that the teacher gives to the students of a course. Contains the submitted answers.</summary>
 internal class Assignment
 {
+    /// <summary>Unique identifier of the assignment.</summary>
     public Guid Id { get; set; } = Guid.NewGuid();
+    /// <summary>Title of the assignment (cannot be empty).</summary>
     public string Title
     {
         get;
@@ -16,12 +18,15 @@ internal class Assignment
             field = value.Trim();
         }
     }
+    /// <summary>Description of the assignment.</summary>
     public string Description { get; set; }
+    /// <summary>The last day on which an answer can be submitted.</summary>
     public DateOnly DueDate { get; set; }
 
-    /// <summary>მოსწავლეების გაგზავნილი პასუხები.</summary>
+    /// <summary>Answers submitted by the students.</summary>
     public List<Submission> Submissions { get; set; } = new();
 
+    /// <summary>Creates an assignment.</summary>
     public Assignment(string title, string description, DateOnly dueDate)
     {
         Title = title;

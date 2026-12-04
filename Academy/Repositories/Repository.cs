@@ -3,31 +3,45 @@
 namespace Academy.Repositories;
 
 /// <summary>
-/// ზოგადი რეპოზიტორია: ინახავს სიას მეხსიერებაში და ყოველი ცვლილების შემდეგ წერს ფაილში.
-/// ფაილთან მუშაობა IFileService-ს ეკისრება (dependency inversion).
+/// Generic repository: keeps the list in memory and asynchronously writes it to the file after every change.
+/// File access is delegated to <see cref="IFileService{T}"/> (dependency inversion).
+/// Create instances with <see cref="CreateAsync"/>, because loading the file is asynchronous and a constructor cannot be awaited.
 /// </summary>
 internal class Repository<T> : IRepository<T> where T : IEntity
 {
     private readonly List<T> items;
     private readonly IFileService<T> fileService;
 
-    public Repository(IFileService<T> fileService)
+    /// <summary>Private so that the repository is always created together with its loaded data.</summary>
+    private Repository(IFileService<T> fileService, List<T> items)
     {
         this.fileService = fileService;
-        items = fileService.GetListFromFile();
+        this.items = items;
     }
 
+    /// <summary>Asynchronously loads the data from the file and creates the repository.</summary>
+    /// <param name="fileService">The service that reads and writes the file.</param>
+    public static async Task<Repository<T>> CreateAsync(IFileService<T> fileService)
+    {
+        List<T> items = await fileService.GetListFromFileAsync();
+        return new Repository<T>(fileService, items);
+    }
+
+    /// <inheritdoc />
     public IReadOnlyList<T> GetAll() => items.AsReadOnly();
 
+    /// <inheritdoc />
     public T? GetById(Guid id) => items.FirstOrDefault(i => i.Id == id);
 
-    public void Add(T item)
+    /// <inheritdoc />
+    public async Task AddAsync(T item)
     {
         items.Add(item);
-        fileService.SaveChanges(items);
+        await fileService.SaveChangesAsync(items);
     }
 
-    public bool Delete(Guid id)
+    /// <inheritdoc />
+    public async Task<bool> DeleteAsync(Guid id)
     {
         T? item = GetById(id);
         if (item is null)
@@ -36,9 +50,10 @@ internal class Repository<T> : IRepository<T> where T : IEntity
         }
 
         items.Remove(item);
-        fileService.SaveChanges(items);
+        await fileService.SaveChangesAsync(items);
         return true;
     }
 
-    public void SaveChanges() => fileService.SaveChanges(items);
+    /// <inheritdoc />
+    public Task SaveChangesAsync() => fileService.SaveChangesAsync(items);
 }

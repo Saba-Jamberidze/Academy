@@ -1,14 +1,15 @@
 ﻿namespace Academy.Models;
 
-/// <summary>ლექტორი. კურსები მას Course.TeacherId-ით უკავშირდება.</summary>
+/// <summary>Teacher. Courses are linked to the teacher through <c>Course.TeacherId</c>.</summary>
 internal class Teacher : User
 {
-    /// <summary>მომხმარებლის როლი.</summary>
+    /// <summary>The user's role.</summary>
     public override string Role => "teacher";
 
-    /// <summary>სპეციალიზაცია (მაგ. "C#", "Web", "Python").</summary>
+    /// <summary>Specialization (e.g. "C#", "Web", "Python").</summary>
     public string Specialization { get; set; } = string.Empty;
 
+    /// <summary>Creates a teacher with the given data.</summary>
     public Teacher(string name,
                    string lastName,
                    DateOnly birthDate,
@@ -19,7 +20,7 @@ internal class Teacher : User
     {
     }
 
-    /// <summary>ლექტორის მოკლე აღწერა (პოლიმორფიზმი).</summary>
+    /// <summary>Short description of the teacher (polymorphism).</summary>
     public override string GetInfo() =>
         $"{Name} {LastName}, ლექტორი ({Specialization})";
 }

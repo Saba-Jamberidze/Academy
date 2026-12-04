@@ -4,7 +4,7 @@ using Academy.Services;
 
 namespace Academy.UI;
 
-/// <summary>მთავარი მენიუ: შესვლა, მოსწავლის რეგისტრაცია (ავტომატური შესვლით) და როლის მენიუს გახსნა.</summary>
+/// <summary>Main menu: login, student registration (with automatic login) and opening the role menu.</summary>
 internal class MainMenu
 {
     private static readonly string[] Options = { "შესვლა", "რეგისტრაცია (მოსწავლე)" };
@@ -15,6 +15,7 @@ internal class MainMenu
     private readonly IRepository<Teacher> teacherRepository;
     private readonly IRepository<Course> courseRepository;
 
+    /// <summary>Creates the main menu with all the services it needs to open role menus.</summary>
     public MainMenu(UserService userService,
                     CourseService courseService,
                     SessionService session,
@@ -28,31 +29,31 @@ internal class MainMenu
         this.courseRepository = courseRepository;
     }
 
-    /// <summary>მთავარი ციკლი, სანამ მომხმარებელი პროგრამიდან არ გავა.</summary>
-    public void Run()
+    /// <summary>Main loop that runs until the user leaves the program.</summary>
+    public async Task RunAsync()
     {
         while (true)
         {
             int choice = ConsoleInput.ShowMenu("Educational Academy - მთავარი მენიუ", Options, "პროგრამიდან გასვლა");
             switch (choice)
             {
-                case 1: RunSafe(Login); break;
-                case 2: RunSafe(Register); break;
+                case 1: await RunSafeAsync(LoginAsync); break;
+                case 2: await RunSafeAsync(RegisterAsync); break;
                 case 0: return;
             }
         }
     }
 
-    /// <summary>ასრულებს მოქმედებას; Enter-ით უკან დაბრუნება და არასწორი მონაცემები დამუშავებულია.</summary>
-    private static void RunSafe(Action action)
+    /// <summary>Runs an action; going back with Enter and invalid data are handled here.</summary>
+    private static async Task RunSafeAsync(Func<Task> action)
     {
         try
         {
-            action();
+            await action();
         }
         catch (BackException)
         {
-            // მომხმარებელმა Enter დააჭირა - ვბრუნდებით მთავარ მენიუში
+            // The user pressed Enter - return to the main menu.
         }
         catch (ArgumentException ex)
         {
@@ -61,8 +62,8 @@ internal class MainMenu
         }
     }
 
-    /// <summary>ავტორიზაცია.</summary>
-    private void Login()
+    /// <summary>Authorization.</summary>
+    private async Task LoginAsync()
     {
         Console.Clear();
         string username = ConsoleInput.ReadText("მომხმარებლის სახელი");
@@ -75,16 +76,16 @@ internal class MainMenu
             return;
         }
 
-        OpenRoleMenu();
+        await OpenRoleMenuAsync();
     }
 
-    /// <summary>მოსწავლის რეგისტრაცია ნაბიჯ-ნაბიჯ ვალიდაციით და მერე ავტომატური შესვლა.</summary>
-    private void Register()
+    /// <summary>Registers a student with step-by-step validation, then logs in automatically.</summary>
+    private async Task RegisterAsync()
     {
         Console.Clear();
         UserForm.Data d = UserForm.Read(userService);
 
-        bool success = userService.RegisterStudent(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email);
+        bool success = await userService.RegisterStudentAsync(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email);
         if (!success || !session.Login(d.Username, d.Password))
         {
             Console.WriteLine("რეგისტრაცია ვერ მოხერხდა.");
@@ -92,23 +93,23 @@ internal class MainMenu
             return;
         }
 
-        OpenRoleMenu();
+        await OpenRoleMenuAsync();
     }
 
-    /// <summary>როლის მიხედვით შესაბამისი მენიუს გახსნა; დასრულებისას მომხმარებელი გამოდის სისტემიდან.</summary>
-    private void OpenRoleMenu()
+    /// <summary>Opens the menu that matches the user's role; the user is logged out when it finishes.</summary>
+    private async Task OpenRoleMenuAsync()
     {
         switch (session.CurrentUser)
         {
             case Admin admin:
                 var adminService = new AdminService(admin, userService, teacherRepository, courseRepository);
-                new AdminMenu(adminService, userService, courseService).Run();
+                await new AdminMenu(adminService, userService, courseService).RunAsync();
                 break;
             case Teacher teacher:
-                new TeacherMenu(new TeacherService(teacher, courseService, userService), userService).Run();
+                await new TeacherMenu(new TeacherService(teacher, courseService, userService), userService).RunAsync();
                 break;
             case Student student:
-                new StudentMenu(new StudentService(student, courseService)).Run();
+                await new StudentMenu(new StudentService(student, courseService)).RunAsync();
                 break;
         }
 

@@ -1,11 +1,12 @@
 ﻿namespace Academy.Models;
 
-/// <summary>ადმინისტრატორი: მართავს კურსებს, ლექტორებსა და ჩარიცხვებს.</summary>
+/// <summary>Administrator: manages courses, teachers and enrollments.</summary>
 internal class Admin : User
 {
-    /// <summary>მომხმარებლის როლი.</summary>
+    /// <summary>The user's role.</summary>
     public override string Role => "admin";
 
+    /// <summary>Creates an admin with the given data.</summary>
     public Admin(string name,
                  string lastName,
                  DateOnly birthDate,

@@ -2,15 +2,15 @@
 
 namespace Academy.UI;
 
-/// <summary>გამონაკლისი, რომელიც ნიშნავს "მომხმარებელმა Enter დააჭირა, ვბრუნდებით უკან".</summary>
+/// <summary>Exception that means "the user pressed Enter, so we go back".</summary>
 internal class BackException : Exception
 {
 }
 
-/// <summary>კონსოლიდან უსაფრთხო შეყვანის დამხმარე მეთოდები. ცარიელი შეყვანა (Enter) ყველგან ნიშნავს "უკან".</summary>
+/// <summary>Helper methods for safe console input. Empty input (Enter) means "back" everywhere.</summary>
 internal static class ConsoleInput
 {
-    /// <summary>კითხულობს ხაზს; ცარიელზე აგდებს BackException-ს.</summary>
+    /// <summary>Reads a line; throws <see cref="BackException"/> on empty input.</summary>
     private static string ReadLineOrBack()
     {
         string? input = Console.ReadLine()?.Trim();
@@ -21,21 +21,21 @@ internal static class ConsoleInput
         return input;
     }
 
-    /// <summary>ელოდება Enter-ს, რომ მომხმარებელმა წაიკითხოს შედეგი.</summary>
+    /// <summary>Waits for Enter so that the user can read the result.</summary>
     public static void Pause()
     {
         Console.WriteLine("\nEnter - გასაგრძელებლად...");
         Console.ReadLine();
     }
 
-    /// <summary>კითხულობს ტექსტს (Enter = უკან).</summary>
+    /// <summary>Reads text (Enter = back).</summary>
     public static string ReadText(string prompt)
     {
         Console.Write($"{prompt} (Enter - უკან): ");
         return ReadLineOrBack();
     }
 
-    /// <summary>კითხულობს არასავალდებულო ტექსტს (Enter = გამოტოვება, აბრუნებს null-ს).</summary>
+    /// <summary>Reads optional text (Enter = skip, returns null).</summary>
     public static string? ReadOptional(string prompt)
     {
         Console.Write($"{prompt} (Enter - გამოტოვება): ");
@@ -43,7 +43,7 @@ internal static class ConsoleInput
         return string.IsNullOrEmpty(input) ? null : input;
     }
 
-    /// <summary>კითხულობს მთელ რიცხვს დიაპაზონში (Enter = უკან).</summary>
+    /// <summary>Reads an integer within a range (Enter = back).</summary>
     public static int ReadInt(string prompt, int min, int max)
     {
         while (true)
@@ -58,7 +58,7 @@ internal static class ConsoleInput
         }
     }
 
-    /// <summary>კითხულობს თარიღს ფორმატით წწწწ-თთ-დდ (Enter = უკან).</summary>
+    /// <summary>Reads a date in the format yyyy-MM-dd (Enter = back).</summary>
     public static DateOnly ReadDate(string prompt)
     {
         while (true)
@@ -72,7 +72,7 @@ internal static class ConsoleInput
         }
     }
 
-    /// <summary>კითხულობს დროს ფორმატით სს:წწ (Enter = უკან).</summary>
+    /// <summary>Reads a time in the format HH:mm (Enter = back).</summary>
     public static TimeOnly ReadTime(string prompt)
     {
         while (true)
@@ -86,7 +86,7 @@ internal static class ConsoleInput
         }
     }
 
-    /// <summary>ათხოვებს კვირის დღის არჩევას (1 = ორშაბათი ... 7 = კვირა).</summary>
+    /// <summary>Lets the user choose a weekday (1 = Monday ... 7 = Sunday).</summary>
     public static DayOfWeek ReadDay()
     {
         for (int i = 1; i <= 7; i++)
@@ -98,7 +98,7 @@ internal static class ConsoleInput
         return (DayOfWeek)(choice % 7);
     }
 
-    /// <summary>კითხულობს ასო-შეფასებას (A+, B, F...) სკალის მიხედვით (Enter = უკან).</summary>
+    /// <summary>Reads a letter grade (A+, B, F...) according to the grade scale (Enter = back).</summary>
     public static string ReadLetterGrade(string prompt)
     {
         while (true)
@@ -114,9 +114,11 @@ internal static class ConsoleInput
     }
 
     /// <summary>
-    /// კითხულობს მნიშვნელობას და მაშინვე ამოწმებს მოდელის წესებით.
-    /// არასწორზე აჩვენებს მიზეზს და იმავე ველს ისევ კითხულობს (წინა ველები არ იკარგება).
+    /// Reads a value and immediately validates it with the model's rules.
+    /// On invalid input it shows the reason and asks for the same field again (earlier fields are kept).
     /// </summary>
+    /// <param name="read">Reads the raw value.</param>
+    /// <param name="validate">Validates the value; throws <see cref="ArgumentException"/> if it is invalid.</param>
     public static T ReadValid<T>(Func<T> read, Action<T> validate)
     {
         while (true)
@@ -135,8 +137,8 @@ internal static class ConsoleInput
     }
 
     /// <summary>
-    /// ასუფთავებს ეკრანს, აჩვენებს დანომრილ მენიუს და აბრუნებს არჩევანს.
-    /// Enter ან 0 = გამოსვლა/უკან.
+    /// Clears the screen, shows a numbered menu and returns the choice.
+    /// Enter or 0 = exit/back.
     /// </summary>
     public static int ShowMenu(string title, string[] options, string exitLabel = "გამოსვლა")
     {
@@ -165,8 +167,8 @@ internal static class ConsoleInput
     }
 
     /// <summary>
-    /// აჩვენებს დანომრილ სიას და აბრუნებს არჩეულ ინდექსს.
-    /// ცარიელ სიაზე ან Enter-ზე აგდებს BackException-ს (უკან დაბრუნება).
+    /// Shows a numbered list and returns the chosen index.
+    /// Throws <see cref="BackException"/> on an empty list or on Enter (go back).
     /// </summary>
     public static int ChooseIndex<T>(string title, IReadOnlyList<T> items, Func<T, string> label)
     {
@@ -187,14 +189,36 @@ internal static class ConsoleInput
     }
 
     /// <summary>
-    /// ასრულებს მოქმედებას. შემდეგ ელოდება Enter-ს, რომ შედეგი არ გაქრეს.
-    /// Enter-ით "უკან" გასვლისას პაუზა არ არის.
+    /// Runs a synchronous action, then waits for Enter so that the result does not disappear.
+    /// There is no pause when the user leaves with Enter ("back").
     /// </summary>
     public static void Execute(Action action)
     {
         try
         {
             action();
+        }
+        catch (BackException)
+        {
+            return;
+        }
+        catch (ArgumentException ex)
+        {
+            Console.WriteLine($"არასწორი მონაცემი: {ex.Message}");
+        }
+
+        Pause();
+    }
+
+    /// <summary>
+    /// Awaits an asynchronous action, then waits for Enter so that the result does not disappear.
+    /// There is no pause when the user leaves with Enter ("back").
+    /// </summary>
+    public static async Task ExecuteAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
         }
         catch (BackException)
         {

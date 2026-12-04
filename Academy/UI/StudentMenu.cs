@@ -3,9 +3,10 @@ using Academy.Services;
 
 namespace Academy.UI;
 
-/// <summary>მოსწავლის მენიუ: კურსები, განრიგი, ქულები და ჯამური შეფასება, დავალებები.</summary>
+/// <summary>Student menu: courses, schedule, scores with the final grade, and assignments.</summary>
 internal class StudentMenu
 {
+    /// <summary>Main menu options.</summary>
     private static readonly string[] Options =
     {
         "ჩემი კურსები",
@@ -14,8 +15,9 @@ internal class StudentMenu
         "დავალებები (ნახვა და გაგზავნა)"
     };
 
+    /// <summary>Assignment filter options.</summary>
     private static readonly string[] Filters =
-{
+    {
         "ყველა",
         "შეფასებული",
         "შეუფასებელი (გაგზავნილი)",
@@ -25,13 +27,15 @@ internal class StudentMenu
 
     private readonly StudentService studentService;
 
+    /// <summary>Creates the menu for one student.</summary>
+    /// <param name="studentService">The service of the logged-in student.</param>
     public StudentMenu(StudentService studentService)
     {
         this.studentService = studentService;
     }
 
-    /// <summary>მენიუს ციკლი, სანამ მოსწავლე არ გამოვა.</summary>
-    public void Run()
+    /// <summary>Menu loop that runs until the student leaves.</summary>
+    public async Task RunAsync()
     {
         while (true)
         {
@@ -41,13 +45,13 @@ internal class StudentMenu
                 case 1: ConsoleInput.Execute(ShowMyCourses); break;
                 case 2: ConsoleInput.Execute(ShowSchedule); break;
                 case 3: ConsoleInput.Execute(ShowScores); break;
-                case 4: ConsoleInput.Execute(ShowAssignments); break;
+                case 4: await ConsoleInput.ExecuteAsync(ShowAssignmentsAsync); break;
                 case 0: return;
             }
         }
     }
 
-    /// <summary>ათხოვებს მოსწავლეს თავისი კურსის არჩევას (null = უკან).</summary>
+    /// <summary>Lets the student choose one of their courses (null = back).</summary>
     private Course? ChooseCourse()
     {
         List<Course> courses = studentService.GetMyCourses().ToList();
@@ -55,6 +59,7 @@ internal class StudentMenu
         return index < 0 ? null : courses[index];
     }
 
+    /// <summary>Shows the student's courses with the final grade of each.</summary>
     private void ShowMyCourses()
     {
         List<Course> courses = studentService.GetMyCourses().ToList();
@@ -72,6 +77,7 @@ internal class StudentMenu
         }
     }
 
+    /// <summary>Shows the student's weekly schedule.</summary>
     private void ShowSchedule()
     {
         List<(Course Course, LessonSlot Slot)> schedule = studentService.GetMySchedule().ToList();
@@ -88,6 +94,7 @@ internal class StudentMenu
         }
     }
 
+    /// <summary>Shows the student's scores in a chosen course and the final grade.</summary>
     private void ShowScores()
     {
         Course? course = ChooseCourse();
@@ -114,7 +121,11 @@ internal class StudentMenu
         Console.WriteLine($"\nჯამური შეფასება: {studentService.GetFinalLetter(course.Id)} (საშუალო: {average:F1} / {GradeScale.MaxPoints})");
     }
 
-    private void ShowAssignments()
+    /// <summary>
+    /// Shows the assignments of a chosen course (with a filter). For an unsent assignment
+    /// it reads the answer and asynchronously submits it; otherwise it shows the existing answer, grade and comment.
+    /// </summary>
+    private async Task ShowAssignmentsAsync()
     {
         Course? course = ChooseCourse();
         if (course is null)
@@ -122,7 +133,7 @@ internal class StudentMenu
             return;
         }
 
-        // ფილტრის არჩევა (0 ან Enter = უკან)
+        // Choose a filter (0 or Enter = back)
         int filter = ConsoleInput.ShowMenu("დავალებების ფილტრი", Filters, "უკან");
         if (filter == 0)
         {
@@ -145,7 +156,7 @@ internal class StudentMenu
         Submission? submission = studentService.GetMySubmission(assignment);
         if (submission is not null)
         {
-            // ჩემი გაგზავნილი პასუხი, შეფასება და ლექტორის კომენტარი
+            // My submitted answer, the grade and the teacher's comment
             Console.WriteLine($"\nშენი პასუხი ({submission.SubmittedAt:yyyy-MM-dd HH:mm}):\n{submission.AnswerText}");
 
             ScoreEntry? score = studentService.GetMyScores(course.Id)
@@ -162,11 +173,11 @@ internal class StudentMenu
         }
 
         string answer = ConsoleInput.ReadText("\nშენი პასუხი");
-        bool success = studentService.SubmitAssignment(course.Id, assignment.Id, answer);
+        bool success = await studentService.SubmitAssignmentAsync(course.Id, assignment.Id, answer);
         Console.WriteLine(success ? "პასუხი გაიგზავნა." : "გაგზავნა ვერ მოხერხდა (შესაძლოა ვადა გასულია).");
     }
 
-    /// <summary>დავალების სტატუსი მოსწავლისთვის.</summary>
+    /// <summary>Returns the status of an assignment for this student.</summary>
     private string Status(Assignment assignment)
     {
         Submission? submission = studentService.GetMySubmission(assignment);
@@ -177,7 +188,7 @@ internal class StudentMenu
         return assignment.DueDate < DateOnly.FromDateTime(DateTime.Today) ? "ვადა გაცდენილია" : "არ გაგზავნილა";
     }
 
-    /// <summary>ამოწმებს, ემთხვევა თუ არა დავალება არჩეულ ფილტრს (1-ყველა ... 5-ვადიანი).</summary>
+    /// <summary>Checks whether the assignment matches the chosen filter (1 = all ... 5 = still open).</summary>
     private bool Matches(Assignment assignment, int filter)
     {
         Submission? submission = studentService.GetMySubmission(assignment);

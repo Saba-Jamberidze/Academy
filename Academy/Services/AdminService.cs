@@ -4,8 +4,8 @@ using Academy.Models;
 namespace Academy.Services;
 
 /// <summary>
-/// ადმინის სერვისი: ლექტორის დამატება, კურსის შექმნა, განრიგის შედგენა, მოსწავლის ჩარიცხვა.
-/// იქმნება მხოლოდ მაშინ, როცა სისტემაში ადმინია შესული.
+/// Admin service: adding teachers, creating courses, building the schedule, enrolling students.
+/// Created only when an admin is logged in.
 /// </summary>
 internal class AdminService
 {
@@ -13,6 +13,11 @@ internal class AdminService
     private readonly IRepository<Teacher> teacherRepository;
     private readonly IRepository<Course> courseRepository;
 
+    /// <summary>Creates the service for the logged-in admin.</summary>
+    /// <param name="admin">The admin the service was created for.</param>
+    /// <param name="userService">Shared user service.</param>
+    /// <param name="teacherRepository">Repository of teachers.</param>
+    /// <param name="courseRepository">Repository of courses.</param>
     public AdminService(Admin admin,
                         UserService userService,
                         IRepository<Teacher> teacherRepository,
@@ -24,28 +29,28 @@ internal class AdminService
         this.courseRepository = courseRepository;
     }
 
-    /// <summary>ადმინი, რომლისთვისაც სერვისი შეიქმნა.</summary>
+    /// <summary>The admin the service was created for.</summary>
     public Admin Admin { get; }
 
-    /// <summary>ყველა მომხმარებელი (ნახვისთვის).</summary>
+    /// <summary>Returns all users (for viewing).</summary>
     public IEnumerable<User> GetAllUsers() => userService.GetAllUsers();
 
-    /// <summary>ამატებს ლექტორს. false, თუ მომხმარებლის სახელი დაკავებულია ან პაროლი მოკლეა.</summary>
-    public bool AddTeacher(string name,
-                           string lastName,
-                           DateOnly birthDate,
-                           string username,
-                           string password,
-                           string email,
-                           string specialization)
+    /// <summary>Asynchronously adds a teacher. Returns false if the username is taken or the password is too short.</summary>
+    public async Task<bool> AddTeacherAsync(string name,
+                                            string lastName,
+                                            DateOnly birthDate,
+                                            string username,
+                                            string password,
+                                            string email,
+                                            string specialization)
     {
         if (!UserService.IsPasswordValid(password) || userService.IsUsernameTaken(username))
         {
             return false;
         }
 
-        teacherRepository.Add(new Teacher(name, lastName, birthDate, username,
-                                          UserService.Hash(password), email)
+        await teacherRepository.AddAsync(new Teacher(name, lastName, birthDate, username,
+                                                     UserService.Hash(password), email)
         {
             Specialization = specialization
         });
@@ -53,14 +58,14 @@ internal class AdminService
     }
 
     /// <summary>
-    /// ქმნის კურსს. აბრუნებს null-ს, თუ სახელი ცარიელია, ხანგრძლივობა 0-ზე ნაკლებია
-    /// ან teacherId არ ეკუთვნის ლექტორს.
+    /// Asynchronously creates a course. Returns null if the name is empty, the duration is not positive
+    /// or <paramref name="teacherId"/> does not belong to a teacher.
     /// </summary>
-    public Course? CreateCourse(string name,
-                                string description,
-                                int durationMonths,
-                                DateOnly startDate,
-                                Guid teacherId)
+    public async Task<Course?> CreateCourseAsync(string name,
+                                                 string description,
+                                                 int durationMonths,
+                                                 DateOnly startDate,
+                                                 Guid teacherId)
     {
         if (string.IsNullOrWhiteSpace(name) ||
             durationMonths <= 0 ||
@@ -78,15 +83,16 @@ internal class AdminService
             TeacherId = teacherId
         };
 
-        courseRepository.Add(course);
+        await courseRepository.AddAsync(course);
         return course;
     }
 
     /// <summary>
-    /// ამატებს გაკვეთილს კურსის კვირეულ განრიგში. false, თუ კურსი არ არსებობს ან ლექტორს
-    /// ამავე დროს სხვა გაკვეთილი აქვს. თუ end <= start, LessonSlot ArgumentException-ს აგდებს.
+    /// Asynchronously adds a lesson to the weekly schedule of a course. Returns false if the course does not exist
+    /// or the teacher already has another lesson at that time. <see cref="LessonSlot"/> throws
+    /// <see cref="ArgumentException"/> if end &lt;= start.
     /// </summary>
-    public bool AddLesson(Guid courseId, DayOfWeek day, TimeOnly start, TimeOnly end)
+    public async Task<bool> AddLessonAsync(Guid courseId, DayOfWeek day, TimeOnly start, TimeOnly end)
     {
         Course? course = courseRepository.GetById(courseId);
         if (course is null)
@@ -107,12 +113,15 @@ internal class AdminService
         }
 
         course.Lessons.Add(slot);
-        courseRepository.SaveChanges();
+        await courseRepository.SaveChangesAsync();
         return true;
     }
 
-    /// <summary>ჩარიცხავს მოსწავლეს კურსზე. false, თუ მოსწავლე/კურსი არ არსებობს ან უკვე ჩარიცხულია.</summary>
-    public bool EnrollStudent(Guid studentId, Guid courseId)
+    /// <summary>
+    /// Asynchronously enrolls a student in a course. Returns false if the student or course does not exist
+    /// or the student is already enrolled.
+    /// </summary>
+    public async Task<bool> EnrollStudentAsync(Guid studentId, Guid courseId)
     {
         if (userService.GetById(studentId) is not Student student ||
             courseRepository.GetById(courseId) is null ||
@@ -122,7 +131,7 @@ internal class AdminService
         }
 
         student.CourseIds.Add(courseId);
-        userService.SaveStudents();
+        await userService.SaveStudentsAsync();
         return true;
     }
 }

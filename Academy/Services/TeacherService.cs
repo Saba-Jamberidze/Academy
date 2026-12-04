@@ -3,9 +3,9 @@
 namespace Academy.Services;
 
 /// <summary>
-/// ლექტორის სერვისი: საკუთარი კურსები და განრიგი, ქულის დაწერა გაკვეთილზე,
-/// დავალების გაცემა და გაგზავნილი დავალებების შეფასება.
-/// ლექტორი მუშაობს მხოლოდ საკუთარ კურსებზე.
+/// Teacher service: own courses and schedule, writing lesson scores,
+/// giving assignments and grading submitted work.
+/// A teacher works only with their own courses.
 /// </summary>
 internal class TeacherService
 {
@@ -13,6 +13,10 @@ internal class TeacherService
     private readonly CourseService courseService;
     private readonly UserService userService;
 
+    /// <summary>Creates the service for one logged-in teacher.</summary>
+    /// <param name="teacher">The teacher the service works for.</param>
+    /// <param name="courseService">Shared course service.</param>
+    /// <param name="userService">Shared user service.</param>
     public TeacherService(Teacher teacher, CourseService courseService, UserService userService)
     {
         this.teacher = teacher;
@@ -20,25 +24,25 @@ internal class TeacherService
         this.userService = userService;
     }
 
-    /// <summary>ლექტორის ყველა კურსი.</summary>
+    /// <summary>Returns all courses of the teacher.</summary>
     public IEnumerable<Course> GetMyCourses() => courseService.GetCoursesForTeacher(teacher.Id);
 
-    /// <summary>ლექტორის აქტიური კურსები.</summary>
+    /// <summary>Returns the active courses of the teacher.</summary>
     public IEnumerable<Course> GetMyActiveCourses() => GetMyCourses().Where(c => c.IsActive);
 
-    /// <summary>ლექტორის კვირეული განრიგი (აქტიური კურსების გაკვეთილები).</summary>
+    /// <summary>Returns the teacher's weekly schedule (lessons of active courses).</summary>
     public IEnumerable<(Course Course, LessonSlot Slot)> GetMySchedule() =>
         courseService.BuildSchedule(GetMyCourses());
 
-    /// <summary>ჩემს კურსზე ჩარიცხული მოსწავლეები (სხვის კურსზე ცარიელი სია).</summary>
+    /// <summary>Returns the students enrolled in my course (an empty list for someone else's course).</summary>
     public IEnumerable<Student> GetStudentsInCourse(Guid courseId) =>
         IsMyCourse(courseId) ? courseService.GetStudentsInCourse(courseId) : Enumerable.Empty<Student>();
 
     /// <summary>
-    /// წერს მოსწავლეს ქულას გაკვეთილზე (ასოთი, მაგ. "a+"). false, თუ კურსი სხვისია,
-    /// მოსწავლე კურსზე არ არის ჩარიცხული ან ასო არასწორია.
+    /// Asynchronously writes a lesson score for a student (as a letter, e.g. "a+").
+    /// Returns false if the course belongs to someone else, the student is not enrolled or the letter is invalid.
     /// </summary>
-    public bool AddLessonScore(Guid courseId, Guid studentId, string title, string letter)
+    public async Task<bool> AddLessonScoreAsync(Guid courseId, Guid studentId, string title, string letter)
     {
         if (!IsMyCourse(courseId) || !GradeScale.TryParse(letter, out int points))
         {
@@ -51,15 +55,15 @@ internal class TeacherService
         }
 
         student.Scores.Add(new ScoreEntry(courseId, ScoreType.Lesson, title, points));
-        userService.SaveStudents();
+        await userService.SaveStudentsAsync();
         return true;
     }
 
     /// <summary>
-    /// აძლევს დავალებას ჩემი კურსის მოსწავლეებს. აბრუნებს null-ს, თუ კურსი ჩემი არ არის.
-    /// ცარიელი სათაურისას Assignment ArgumentException-ს აგდებს.
+    /// Asynchronously gives an assignment to the students of my course. Returns null if the course is not mine.
+    /// <see cref="Assignment"/> throws <see cref="ArgumentException"/> for an empty title.
     /// </summary>
-    public Assignment? CreateAssignment(Guid courseId, string title, string description, DateOnly dueDate)
+    public async Task<Assignment?> CreateAssignmentAsync(Guid courseId, string title, string description, DateOnly dueDate)
     {
         Course? course = GetMyCourseById(courseId);
         if (course is null)
@@ -69,11 +73,11 @@ internal class TeacherService
 
         var assignment = new Assignment(title, description, dueDate);
         course.Assignments.Add(assignment);
-        courseService.SaveChanges();
+        await courseService.SaveChangesAsync();
         return assignment;
     }
 
-    /// <summary>ჩემი კურსის შეუფასებელი გაგზავნილი პასუხები.</summary>
+    /// <summary>Returns the submitted but not yet graded answers of my course.</summary>
     public IEnumerable<(Assignment Assignment, Submission Submission)> GetUngradedSubmissions(Guid courseId)
     {
         Course? course = GetMyCourseById(courseId);
@@ -87,10 +91,11 @@ internal class TeacherService
     }
 
     /// <summary>
-    /// აფასებს გაგზავნილ დავალებას (ასოთი, მაგ. "A-"): ქულა ემატება მოსწავლეს, პასუხი ხდება შეფასებული.
-    /// false, თუ ვერ მოიძებნა, უკვე შეფასებულია ან ასო არასწორია.
+    /// Asynchronously grades a submitted assignment (as a letter, e.g. "A-"): the score is added to the student
+    /// and the submission becomes graded. Returns false if it was not found, is already graded or the letter is invalid.
+    /// The students file and the courses file are saved concurrently.
     /// </summary>
-    public bool GradeSubmission(Guid courseId, Guid assignmentId, Guid submissionId, string letter, string? comment = null)
+    public async Task<bool> GradeSubmissionAsync(Guid courseId, Guid assignmentId, Guid submissionId, string letter, string? comment = null)
     {
         Course? course = GetMyCourseById(courseId);
         Assignment? assignment = course?.Assignments.FirstOrDefault(a => a.Id == assignmentId);
@@ -111,17 +116,18 @@ internal class TeacherService
         submission.IsGraded = true;
         submission.TeacherComment = comment;
 
-        userService.SaveStudents();
-        courseService.SaveChanges();
+        // The two files are independent, so both saves run at the same time.
+        await Task.WhenAll(userService.SaveStudentsAsync(), courseService.SaveChangesAsync());
         return true;
     }
 
-    /// <summary>აბრუნებს კურსს, თუ ის ამ ლექტორისაა, სხვა შემთხვევაში null-ს.</summary>
+    /// <summary>Returns the course if it belongs to this teacher; otherwise null.</summary>
     private Course? GetMyCourseById(Guid courseId)
     {
         Course? course = courseService.GetById(courseId);
         return course is not null && course.TeacherId == teacher.Id ? course : null;
     }
 
+    /// <summary>Checks whether the course belongs to this teacher.</summary>
     private bool IsMyCourse(Guid courseId) => GetMyCourseById(courseId) is not null;
 }

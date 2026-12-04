@@ -1,19 +1,21 @@
 ﻿namespace Academy.Models;
 
-/// <summary>მოსწავლე. ჩარიცხვები და ქულები მასშივე ინახება (students.json).</summary>
+/// <summary>Student. Enrollments and scores are stored inside the student (students.json).</summary>
 internal class Student : User
 {
-    /// <summary>მომხმარებლის როლი.</summary>
+    /// <summary>The user's role.</summary>
     public override string Role => "student";
 
+    /// <summary>Status of the student (e.g. "Active").</summary>
     public string Status { get; set; } = "Active";
 
-    /// <summary>იმ კურსების Id-ები, რომლებზეც მოსწავლე ჩარიცხულია.</summary>
+    /// <summary>Ids of the courses the student is enrolled in.</summary>
     public List<Guid> CourseIds { get; set; } = new();
 
-    /// <summary>მოსწავლის ყველა ქულა (გაკვეთილებისა და დავალებების).</summary>
+    /// <summary>All scores of the student (for lessons and assignments).</summary>
     public List<ScoreEntry> Scores { get; set; } = new();
 
+    /// <summary>Creates a student with the given data.</summary>
     public Student(string name,
                    string lastName,
                    DateOnly birthDate,
@@ -24,13 +26,13 @@ internal class Student : User
     {
     }
 
-    /// <summary>ქულები კონკრეტულ კურსზე, თარიღით დალაგებული.</summary>
+    /// <summary>Scores in a specific course, ordered by date.</summary>
     public IEnumerable<ScoreEntry> GetScores(Guid courseId) =>
         Scores.Where(s => s.CourseId == courseId).OrderBy(s => s.Date);
 
-    /// <summary>ჯამური შეფასება კურსზე (მაგ. "A-") ან null, თუ ქულები ჯერ არ არის.</summary>
+    /// <summary>Final grade in a course (e.g. "A-"), or null if there are no scores yet.</summary>
     public string? GetFinalLetter(Guid courseId) => GradeScale.FinalLetter(GetScores(courseId));
 
-    /// <summary>მოსწავლის მოკლე აღწერა (პოლიმორფიზმი).</summary>
+    /// <summary>Short description of the student (polymorphism).</summary>
     public override string GetInfo() => $"{Name} {LastName} ({Username})";
 }

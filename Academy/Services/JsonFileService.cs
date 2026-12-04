@@ -5,25 +5,33 @@ using Academy.Contracts;
 
 namespace Academy.Services;
 
-/// <summary>სიების შენახვა/წაკითხვა JSON ფაილში (Data საქაღალდეში).</summary>
+/// <summary>Asynchronously saves and reads lists in a JSON file (inside the Data folder).</summary>
 internal class JsonFileService<T> : IFileService<T>
 {
     private const string FolderName = "Data";
     private readonly string filePath;
 
+    /// <summary>
+    /// Allows only one read/write of this file at a time.
+    /// A <see cref="SemaphoreSlim"/> is used instead of <c>lock</c> because <c>await</c> is not allowed inside a lock block.
+    /// </summary>
+    private readonly SemaphoreSlim fileLock = new(1, 1);
+
     private readonly JsonSerializerOptions options = new()
     {
         WriteIndented = true,
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // ქართული ასოები წასაკითხად
-        Converters = { new JsonStringEnumConverter() }          // enum-ები ტექსტად (Lesson, Assignment...)
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // keeps Georgian letters readable in the file
+        Converters = { new JsonStringEnumConverter() }          // enums are stored as text (Lesson, Assignment...)
     };
 
+    /// <summary>Creates the service for the given file name inside the Data folder.</summary>
+    /// <param name="fileName">Name of the JSON file, e.g. "students.json".</param>
     public JsonFileService(string fileName)
     {
         filePath = GetFilePath(fileName);
     }
 
-    /// <summary>Data საქაღალდე პროექტის საქაღალდეშია (bin/Debug/net10.0-დან სამი დონით ზევით).</summary>
+    /// <summary>The Data folder is located in the project folder (three levels above bin/Debug/net10.0).</summary>
     private static string GetFilePath(string fileName)
     {
         string workingDirectory = Environment.CurrentDirectory;
@@ -33,28 +41,48 @@ internal class JsonFileService<T> : IFileService<T>
         return Path.Combine(folderPath, fileName);
     }
 
-    /// <summary>წერს მთელ სიას ფაილში.</summary>
-    public void SaveChanges(List<T> data)
+    /// <summary>Asynchronously writes the whole list to the file.</summary>
+    public async Task SaveChangesAsync(List<T> data)
     {
-        string json = JsonSerializer.Serialize(data, options);
-        File.WriteAllText(filePath, json);
+        await fileLock.WaitAsync();
+        try
+        {
+            string json = JsonSerializer.Serialize(data, options);
+            await using StreamWriter writer = new StreamWriter(filePath);
+            await writer.WriteAsync(json);
+        }
+        finally
+        {
+            fileLock.Release();
+        }
     }
 
     /// <summary>
-    /// კითხულობს სიას ფაილიდან. თუ ფაილი არ არსებობს ან ცარიელია, ქმნის/აბრუნებს ცარიელ სიას.
+    /// Asynchronously reads the list from the file. If the file does not exist or is empty,
+    /// creates it and returns an empty list.
     /// </summary>
-    public List<T> GetListFromFile()
+    public async Task<List<T>> GetListFromFileAsync()
     {
-        if (File.Exists(filePath))
+        await fileLock.WaitAsync();
+        try
         {
-            string json = File.ReadAllText(filePath);
-            if (!string.IsNullOrWhiteSpace(json))
+            if (File.Exists(filePath))
             {
-                return JsonSerializer.Deserialize<List<T>>(json, options) ?? new List<T>();
+                using StreamReader reader = new StreamReader(filePath);
+                string json = await reader.ReadToEndAsync();
+                if (!string.IsNullOrWhiteSpace(json))
+                {
+                    return JsonSerializer.Deserialize<List<T>>(json, options) ?? new List<T>();
+                }
             }
         }
+        finally
+        {
+            fileLock.Release();
+        }
 
-        SaveChanges(new List<T>());
+        // Called after the lock is released, because SemaphoreSlim is not re-entrant.
+        await SaveChangesAsync(new List<T>());
         return new List<T>();
     }
 }

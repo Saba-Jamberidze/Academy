@@ -6,8 +6,8 @@ using Academy.Models;
 namespace Academy.Services;
 
 /// <summary>
-/// მომხმარებლების საერთო სერვისი (მოსწავლე, ლექტორი, ადმინი): ლოგინი, ძებნა, მოსწავლის რეგისტრაცია.
-/// მონაცემებს რეპოზიტორიებიდან იღებს. ადმინი ფაილში არ ინახება და კოდში იქმნება.
+/// Shared user service (students, teachers, admin): login, lookup and student registration.
+/// Reads data from the repositories. The admin is not stored in a file; it is created in code.
 /// </summary>
 internal class UserService
 {
@@ -17,39 +17,42 @@ internal class UserService
     private readonly IRepository<Teacher> teacherRepository;
     private readonly Admin admin;
 
+    /// <summary>Creates the service and the built-in admin account.</summary>
+    /// <param name="studentRepository">Repository of students.</param>
+    /// <param name="teacherRepository">Repository of teachers.</param>
     public UserService(IRepository<Student> studentRepository, IRepository<Teacher> teacherRepository)
     {
         this.studentRepository = studentRepository;
         this.teacherRepository = teacherRepository;
 
-        // ადმინად თვითრეგისტრაცია შეუძლებელია, ამიტომ ის სისტემას თავიდანვე აქვს
+        // Self-registration as admin is impossible, so the system has the admin from the start.
         admin = new Admin("Admin", "Admin", new DateOnly(2000, 1, 1),
                           "admin", Hash("admin123"), "admin@academy.ge");
     }
 
     /// <summary>
-    /// დროებითი მოსწავლე, რომელზეც UI ამოწმებს ველებს სათითაოდ (მოდელის წესებით).
-    /// ობიექტი არსად ინახება.
+    /// Creates a temporary student that the UI uses to validate fields one by one (with the model's own rules).
+    /// The object is never stored anywhere.
     /// </summary>
     public Student CreateProbe() =>
         new Student("Probe", "Probe", new DateOnly(2000, 1, 1), "probe_user", Hash("probe"), "probe@mail.com");
 
-    /// <summary>ყველა მომხმარებელი (ადმინი, მოსწავლეები, ლექტორები).</summary>
+    /// <summary>Returns all users (admin, students, teachers).</summary>
     public IEnumerable<User> GetAllUsers() =>
         new User[] { admin }
             .Concat(studentRepository.GetAll())
             .Concat(teacherRepository.GetAll());
 
-    /// <summary>ყველა მოსწავლე.</summary>
+    /// <summary>Returns all students.</summary>
     public IReadOnlyList<Student> GetAllStudents() => studentRepository.GetAll();
 
-    /// <summary>ყველა ლექტორი.</summary>
+    /// <summary>Returns all teachers.</summary>
     public IReadOnlyList<Teacher> GetAllTeachers() => teacherRepository.GetAll();
 
-    /// <summary>პოულობს ნებისმიერი როლის მომხმარებელს Id-ით ან აბრუნებს null-ს.</summary>
+    /// <summary>Finds a user of any role by Id, or returns null.</summary>
     public User? GetById(Guid id) => GetAllUsers().FirstOrDefault(u => u.Id == id);
 
-    /// <summary>ამოწმებს მომხმარებლის სახელსა და პაროლს. აბრუნებს მომხმარებელს ან null-ს.</summary>
+    /// <summary>Checks the username and password. Returns the user or null.</summary>
     public User? Login(string username, string password)
     {
         string hash = Hash(password);
@@ -60,37 +63,38 @@ internal class UserService
     }
 
     /// <summary>
-    /// არეგისტრირებს მოსწავლეს (ლოგინამდე ხდება, ამიტომ აქ არის). false, თუ მომხმარებლის სახელი
-    /// დაკავებულია ან პაროლი მოკლეა. არასწორი მონაცემებისას მოდელი ArgumentException-ს აგდებს.
+    /// Asynchronously registers a student (happens before login, so it lives here).
+    /// Returns false if the username is taken or the password is too short.
+    /// The model throws <see cref="ArgumentException"/> for invalid data.
     /// </summary>
-    public bool RegisterStudent(string name,
-                                string lastName,
-                                DateOnly birthDate,
-                                string username,
-                                string password,
-                                string email)
+    public async Task<bool> RegisterStudentAsync(string name,
+                                                 string lastName,
+                                                 DateOnly birthDate,
+                                                 string username,
+                                                 string password,
+                                                 string email)
     {
         if (!IsPasswordValid(password) || IsUsernameTaken(username))
         {
             return false;
         }
 
-        studentRepository.Add(new Student(name, lastName, birthDate, username, Hash(password), email));
+        await studentRepository.AddAsync(new Student(name, lastName, birthDate, username, Hash(password), email));
         return true;
     }
 
-    /// <summary>ინახავს მოსწავლეების ცვლილებებს (ჩარიცხვა, ქულები) ფაილში.</summary>
-    public void SaveStudents() => studentRepository.SaveChanges();
+    /// <summary>Asynchronously saves student changes (enrollment, scores) to the file.</summary>
+    public Task SaveStudentsAsync() => studentRepository.SaveChangesAsync();
 
-    /// <summary>მომხმარებლის სახელი დაკავებულია თუ არა (ყველა როლს შორის, რეგისტრის გარეშე).</summary>
+    /// <summary>Checks whether the username is taken by any role (case-insensitive).</summary>
     public bool IsUsernameTaken(string username) =>
         GetAllUsers().Any(u => string.Equals(u.Username, username.Trim(), StringComparison.OrdinalIgnoreCase));
 
-    /// <summary>პაროლი ცარიელი არ უნდა იყოს და მინიმალური სიგრძე უნდა ჰქონდეს.</summary>
+    /// <summary>The password must not be empty and must have the minimum length.</summary>
     public static bool IsPasswordValid(string password) =>
         !string.IsNullOrWhiteSpace(password) && password.Length >= MinPasswordLength;
 
-    /// <summary>პაროლის SHA256 ჰეში (hex სტრიქონის სახით).</summary>
+    /// <summary>SHA256 hash of the password (as a hex string).</summary>
     public static string Hash(string password)
     {
         byte[] bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
