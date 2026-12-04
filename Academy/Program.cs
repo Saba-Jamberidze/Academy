@@ -31,5 +31,5 @@ try
 }
 catch (Exception ex)
 {
-    Console.WriteLine($"მოულოდნელი შეცდომა: {ex.Message}");
+    ConsoleStyle.Error($"მოულოდნელი შეცდომა: {ex.Message}");
 }
