@@ -112,10 +112,7 @@ internal class TeacherService
             return false;
         }
 
-        student.Scores.Add(new ScoreEntry(course.Id, ScoreType.Assignment, assignment.Title, points)
-        {
-            AssignmentId = assignment.Id
-        });
+        student.Scores.Add(new ScoreEntry(course.Id, ScoreType.Assignment, assignment.Title, points));
         submission.IsGraded = true;
         submission.TeacherComment = comment;
 

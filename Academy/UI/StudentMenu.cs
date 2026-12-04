@@ -51,12 +51,12 @@ internal class StudentMenu
         }
     }
 
-    /// <summary>Lets the student choose one of their courses (going back is handled by <see cref="BackException"/>).</summary>
-    private Course ChooseCourse()
+    /// <summary>Lets the student choose one of their courses (null = back).</summary>
+    private Course? ChooseCourse()
     {
         List<Course> courses = studentService.GetMyCourses().ToList();
         int index = ConsoleInput.ChooseIndex("აირჩიე კურსი", courses, Display.CourseLabel);
-        return courses[index];
+        return index < 0 ? null : courses[index];
     }
 
     /// <summary>Shows the student's courses with the final grade of each.</summary>
@@ -65,7 +65,7 @@ internal class StudentMenu
         List<Course> courses = studentService.GetMyCourses().ToList();
         if (courses.Count == 0)
         {
-            ConsoleStyle.Info("კურსებზე ჯერ არ ხარ ჩარიცხული.");
+            Console.WriteLine("კურსებზე ჯერ არ ხარ ჩარიცხული.");
             return;
         }
 
@@ -83,7 +83,7 @@ internal class StudentMenu
         List<(Course Course, LessonSlot Slot)> schedule = studentService.GetMySchedule().ToList();
         if (schedule.Count == 0)
         {
-            ConsoleStyle.Info("განრიგი ცარიელია.");
+            Console.WriteLine("განრიგი ცარიელია.");
             return;
         }
 
@@ -97,17 +97,20 @@ internal class StudentMenu
     /// <summary>Shows the student's scores in a chosen course and the final grade.</summary>
     private void ShowScores()
     {
-        Course course = ChooseCourse();
+        Course? course = ChooseCourse();
+        if (course is null)
+        {
+            return;
+        }
 
         List<ScoreEntry> scores = studentService.GetMyScores(course.Id).ToList();
         if (scores.Count == 0)
         {
-            ConsoleStyle.Info("ქულები ჯერ არ გაქვს.");
+            Console.WriteLine("ქულები ჯერ არ გაქვს.");
             return;
         }
 
         Console.WriteLine();
-        ConsoleStyle.Header($"ქულები: {course.Name}");
         foreach (ScoreEntry score in scores)
         {
             string type = score.Type == ScoreType.Lesson ? "გაკვეთილი" : "დავალება";
@@ -124,7 +127,11 @@ internal class StudentMenu
     /// </summary>
     private async Task ShowAssignmentsAsync()
     {
-        Course course = ChooseCourse();
+        Course? course = ChooseCourse();
+        if (course is null)
+        {
+            return;
+        }
 
         // Choose a filter (0 or Enter = back)
         int filter = ConsoleInput.ShowMenu("დავალებების ფილტრი", Filters, "უკან");
@@ -153,8 +160,7 @@ internal class StudentMenu
             Console.WriteLine($"\nშენი პასუხი ({submission.SubmittedAt:yyyy-MM-dd HH:mm}):\n{submission.AnswerText}");
 
             ScoreEntry? score = studentService.GetMyScores(course.Id)
-                .FirstOrDefault(s => s.AssignmentId == assignment.Id ||
-                                     (s.AssignmentId is null && s.Type == ScoreType.Assignment && s.Title == assignment.Title));
+                .FirstOrDefault(s => s.Type == ScoreType.Assignment && s.Title == assignment.Title);
             if (score is not null)
             {
                 Console.WriteLine($"\nშეფასება: {GradeScale.ToLetter(score.Points)}");
@@ -168,7 +174,7 @@ internal class StudentMenu
 
         string answer = ConsoleInput.ReadText("\nშენი პასუხი");
         bool success = await studentService.SubmitAssignmentAsync(course.Id, assignment.Id, answer);
-        ConsoleStyle.Result(success, "პასუხი გაიგზავნა.", "გაგზავნა ვერ მოხერხდა (შესაძლოა ვადა გასულია).");
+        Console.WriteLine(success ? "პასუხი გაიგზავნა." : "გაგზავნა ვერ მოხერხდა (შესაძლოა ვადა გასულია).");
     }
 
     /// <summary>Returns the status of an assignment for this student.</summary>

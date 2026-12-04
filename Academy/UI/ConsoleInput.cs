@@ -54,7 +54,7 @@ internal static class ConsoleInput
             {
                 return value;
             }
-            ConsoleStyle.Error("არასწორი რიცხვია, სცადე თავიდან.");
+            Console.WriteLine("არასწორი რიცხვია, სცადე თავიდან.");
         }
     }
 
@@ -68,7 +68,7 @@ internal static class ConsoleInput
             {
                 return date;
             }
-            ConsoleStyle.Error("არასწორი თარიღია.");
+            Console.WriteLine("არასწორი თარიღია.");
         }
     }
 
@@ -82,7 +82,7 @@ internal static class ConsoleInput
             {
                 return time;
             }
-            ConsoleStyle.Error("არასწორი დროა.");
+            Console.WriteLine("არასწორი დროა.");
         }
     }
 
@@ -109,7 +109,7 @@ internal static class ConsoleInput
             {
                 return input;
             }
-            ConsoleStyle.Error("არასწორი შეფასებაა.");
+            Console.WriteLine("არასწორი შეფასებაა.");
         }
     }
 
@@ -131,7 +131,7 @@ internal static class ConsoleInput
             }
             catch (ArgumentException ex)
             {
-                ConsoleStyle.Error($"არასწორია: {ex.Message}");
+                Console.WriteLine($"არასწორია: {ex.Message}");
             }
         }
     }
@@ -143,15 +143,11 @@ internal static class ConsoleInput
     public static int ShowMenu(string title, string[] options, string exitLabel = "გამოსვლა")
     {
         Console.Clear();
-        ConsoleStyle.Header(title);
-
-        // The menu items are printed from the array in a loop.
+        Console.WriteLine($"--- {title} ---");
         for (int i = 0; i < options.Length; i++)
         {
             Console.WriteLine($"{i + 1}. {options[i]}");
         }
-
-        ConsoleStyle.Separator();
         Console.WriteLine($"0. {exitLabel} (ან Enter)");
 
         while (true)
@@ -166,7 +162,7 @@ internal static class ConsoleInput
             {
                 return value;
             }
-            ConsoleStyle.Error("არასწორი არჩევანია.");
+            Console.WriteLine("არასწორი არჩევანია.");
         }
     }
 
@@ -178,7 +174,7 @@ internal static class ConsoleInput
     {
         if (items.Count == 0)
         {
-            ConsoleStyle.Info("სია ცარიელია.");
+            Console.WriteLine("სია ცარიელია.");
             Pause();
             throw new BackException();
         }
@@ -208,7 +204,7 @@ internal static class ConsoleInput
         }
         catch (ArgumentException ex)
         {
-            ConsoleStyle.Error($"არასწორი მონაცემი: {ex.Message}");
+            Console.WriteLine($"არასწორი მონაცემი: {ex.Message}");
         }
 
         Pause();
@@ -230,7 +226,7 @@ internal static class ConsoleInput
         }
         catch (ArgumentException ex)
         {
-            ConsoleStyle.Error($"არასწორი მონაცემი: {ex.Message}");
+            Console.WriteLine($"არასწორი მონაცემი: {ex.Message}");
         }
 
         Pause();

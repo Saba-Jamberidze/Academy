@@ -57,7 +57,7 @@ internal class MainMenu
         }
         catch (ArgumentException ex)
         {
-            ConsoleStyle.Error($"არასწორი მონაცემი: {ex.Message}");
+            Console.WriteLine($"არასწორი მონაცემი: {ex.Message}");
             ConsoleInput.Pause();
         }
     }
@@ -71,7 +71,7 @@ internal class MainMenu
 
         if (!session.Login(username, password))
         {
-            ConsoleStyle.Error("სახელი ან პაროლი არასწორია.");
+            Console.WriteLine("სახელი ან პაროლი არასწორია.");
             ConsoleInput.Pause();
             return;
         }
@@ -88,7 +88,7 @@ internal class MainMenu
         bool success = await userService.RegisterStudentAsync(d.Name, d.LastName, d.BirthDate, d.Username, d.Password, d.Email);
         if (!success || !session.Login(d.Username, d.Password))
         {
-            ConsoleStyle.Error("რეგისტრაცია ვერ მოხერხდა.");
+            Console.WriteLine("რეგისტრაცია ვერ მოხერხდა.");
             ConsoleInput.Pause();
             return;
         }

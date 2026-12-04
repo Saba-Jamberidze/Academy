@@ -31,14 +31,12 @@ internal class JsonFileService<T> : IFileService<T>
         filePath = GetFilePath(fileName);
     }
 
-    /// <summary>
-    /// The Data folder is located in the project folder (three levels above bin/Debug/net10.0).
-    /// <see cref="AppContext.BaseDirectory"/> is used instead of the working directory, because the working
-    /// directory differs depending on how the program is started (Visual Studio, dotnet run).
-    /// </summary>
+    /// <summary>The Data folder is located in the project folder (three levels above bin/Debug/net10.0).</summary>
     private static string GetFilePath(string fileName)
     {
-        string folderPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", FolderName));
+        string workingDirectory = Environment.CurrentDirectory;
+        string projectDirectory = Directory.GetParent(workingDirectory)?.Parent?.Parent?.FullName ?? string.Empty;
+        string folderPath = Path.Combine(projectDirectory, FolderName);
         Directory.CreateDirectory(folderPath);
         return Path.Combine(folderPath, fileName);
     }

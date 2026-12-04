@@ -16,12 +16,6 @@ internal class ScoreEntry
     public Guid CourseId { get; set; }
     /// <summary>Whether the score is for a lesson or an assignment.</summary>
     public ScoreType Type { get; set; }
-    /// <summary>
-    /// Id of the assignment this score was given for (null for lesson scores and for old data).
-    /// Used to match a score with its assignment even if two assignments have the same title.
-    /// </summary>
-    public Guid? AssignmentId { get; set; }
-
     /// <summary>Title of the lesson or assignment.</summary>
     public string Title { get; set; }
     /// <summary>Numeric value of the score (0-12).</summary>
